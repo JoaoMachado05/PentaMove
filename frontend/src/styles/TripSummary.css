@@ -1,0 +1,328 @@
+
+.trip-column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.trip-card,
+.ticket-info-card,
+.payment-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgb(22 35 55 / 4%);
+}
+
+.trip-card {
+  padding: 24px;
+}
+
+.trip-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.trip-heading h2 {
+  margin: 0;
+  font-size: clamp(20px, 2vw, 25px);
+  letter-spacing: -0.8px;
+}
+
+.trip-heading h2 span {
+  color: var(--green);
+}
+
+.trip-subtitle {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trip-badge {
+  flex-shrink: 0;
+  padding: 7px 10px;
+  border-radius: 20px;
+  background: #eef2ff;
+  color: #344a76;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.route-panel {
+  margin-top: 22px;
+  padding: 17px 15px;
+  border: 1px solid #e9edf4;
+  border-radius: 12px;
+  background: #f7f8fb;
+}
+
+.route-track {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.route-point {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: #455166;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.route-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.start-dot {
+  background: var(--navy);
+}
+
+.connection-dot {
+  border: 2px solid #8a94a5;
+  background: white;
+}
+
+.end-dot {
+  background: #16875a;
+}
+
+.route-line {
+  height: 2px;
+  flex: 1;
+  background: #cbd2de;
+}
+
+.route-locations {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 17px;
+}
+
+.route-locations > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.route-locations strong {
+  font-size: 13px;
+}
+
+.route-locations span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.route-middle {
+  text-align: center;
+}
+
+.route-destination {
+  text-align: right;
+}
+
+.trip-section {
+  margin-top: 25px;
+}
+
+.trip-section h3,
+.ticket-info-card h3 {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.legs-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.leg {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 13px;
+}
+
+.leg + .leg {
+  border-top: 1px solid var(--border);
+}
+
+.operator-logo {
+  display: grid;
+  width: 43px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.operator-logo.tub {
+  background: #edf2fb;
+  color: #304d7d;
+}
+
+.operator-logo.cp {
+  background: #fff0ed;
+  color: #bd493d;
+}
+
+.leg-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.leg-info strong {
+  font-size: 13px;
+}
+
+.leg-info span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.leg-price {
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.trip-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.trip-total > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.trip-total > div strong {
+  font-size: 14px;
+}
+
+.trip-total > div span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.total-price {
+  font-family: 'Manrope', sans-serif;
+  font-size: 23px;
+  white-space: nowrap;
+}
+
+.ticket-info-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 20px;
+}
+
+.ticket-info-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #344a76;
+  font-size: 21px;
+}
+
+.ticket-info-card h3 {
+  margin: 2px 0 7px;
+}
+
+.ticket-info-card p {
+  margin: 0;
+  color: #4f5b6d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ticket-info-card .ticket-info-secondary {
+  margin-top: 8px;
+  color: #6b7280;
+}
+
+@media (max-width: 560px) {
+  .trip-card {
+    padding: 18px;
+  }
+
+  .trip-heading {
+    flex-direction: column;
+  }
+
+  .route-panel {
+    padding: 14px 10px;
+  }
+
+  .route-track {
+    gap: 5px;
+  }
+
+  .route-point {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .route-locations strong {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .route-locations span {
+    font-size: 10px;
+  }
+
+  .leg {
+    gap: 9px;
+    padding: 13px 10px;
+  }
+
+  .operator-logo {
+    width: 38px;
+  }
+
+  .leg-info strong {
+    font-size: 12px;
+  }
+
+  .leg-info span {
+    font-size: 10px;
+  }
+
+  .leg-price {
+    font-size: 12px;
+  }
+
+  .ticket-info-card {
+    padding: 16px;
+  }
+}

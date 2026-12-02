@@ -1,0 +1,201 @@
+
+import '../styles/TripSummary.css'
+
+function TripSummary({ trip }) {
+  const selectedTrip = trip ?? {
+    origin: 'Braga',
+    destination: 'Viana do Castelo',
+    totalPrice: 4.85,
+    segments: [
+      {
+        operator: 'TUB',
+        origin: 'Braga',
+        destination: 'Braga',
+        price: 1.75,
+        name: 'Autocarro TUB',
+        description: 'Primeiro percurso',
+      },
+      {
+        operator: 'CP',
+        origin: 'Braga',
+        destination: 'Viana do Castelo',
+        price: 3.10,
+        name: 'Comboio CP',
+        description: 'Segundo percurso',
+      },
+    ],
+  }
+
+  const segments = selectedTrip.segments ?? []
+
+  const totalPrice =
+    selectedTrip.totalPrice ??
+    segments.reduce((total, segment) => total + Number(segment.price || 0), 0)
+
+  const operators = [...new Set(segments.map((segment) => segment.operator))]
+
+  const formatPrice = (price) =>
+    Number(price).toLocaleString('pt-PT', {
+      style: 'currency',
+      currency: 'EUR',
+    })
+
+  const getOperatorClass = (operator) => {
+    const normalizedOperator = String(operator).toLowerCase()
+
+    if (normalizedOperator.includes('tub')) return 'tub'
+    if (normalizedOperator.includes('cp')) return 'cp'
+
+    return 'other'
+  }
+
+  return (
+    <div className="trip-column">
+      <section className="trip-card">
+        <div className="trip-heading">
+          <div>
+            <p className="eyebrow">RESUMO DA VIAGEM</p>
+
+            <h2>
+              {selectedTrip.origin}
+              {' '}
+              <span>→</span>
+              {' '}
+              {selectedTrip.destination}
+            </h2>
+
+            <p className="trip-subtitle">
+              {segments.length} {segments.length === 1 ? 'percurso' : 'percursos'}
+              {' · '}
+              {operators.length} {operators.length === 1 ? 'operador' : 'operadores'}
+            </p>
+          </div>
+
+          <span className="trip-badge">
+            ↗ {operators.length > 1 ? 'Multimodal' : 'Direto'}
+          </span>
+        </div>
+
+        <div className="route-panel">
+          <div className="route-track">
+            <div className="route-point">
+              <span className="route-dot start-dot" />
+              <span>Partida</span>
+            </div>
+
+            {segments.map((segment, index) => (
+              <span
+                className="route-line"
+                key={`line-${index}`}
+              />
+            ))}
+
+            {segments.length > 1 && (
+              <div className="route-point connection-point">
+                <span className="route-dot connection-dot" />
+                <span>Ligação</span>
+              </div>
+            )}
+
+            <span className="route-line" />
+
+            <div className="route-point destination-point">
+              <span className="route-dot end-dot" />
+              <span>Destino</span>
+            </div>
+          </div>
+
+          <div className="route-locations">
+            <div>
+              <strong>{selectedTrip.origin}</strong>
+              <span>Origem</span>
+            </div>
+
+            {segments.length > 1 && (
+              <div className="route-middle">
+                <strong>
+                  {selectedTrip.connection ?? 'Transbordo'}
+                </strong>
+                <span>Ligação</span>
+              </div>
+            )}
+
+            <div className="route-destination">
+              <strong>{selectedTrip.destination}</strong>
+              <span>Destino final</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="trip-section">
+          <h3>Discriminação dos transportes</h3>
+
+          <div className="legs-list">
+            {segments.map((segment, index) => (
+              <div
+                className="leg"
+                key={segment.id ?? `${segment.operator}-${index}`}
+              >
+                <div
+                  className={`operator-logo ${getOperatorClass(segment.operator)}`}
+                >
+                  {segment.operator}
+                </div>
+
+                <div className="leg-info">
+                  <strong>
+                    {segment.name ?? segment.operator}
+                  </strong>
+
+                  <span>
+                    {segment.description ??
+                      `${segment.origin ?? ''} → ${segment.destination ?? ''}`}
+                  </span>
+                </div>
+
+                <strong className="leg-price">
+                  {formatPrice(segment.price)}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="trip-total">
+          <div>
+            <strong>Total da viagem</strong>
+            <span>
+              Inclui {segments.length}{' '}
+              {segments.length === 1 ? 'percurso' : 'percursos'}
+            </span>
+          </div>
+
+          <strong className="total-price">
+            {formatPrice(totalPrice)}
+          </strong>
+        </div>
+      </section>
+
+      <section className="ticket-info-card">
+        <div className="ticket-info-icon" aria-hidden="true">
+          ▤
+        </div>
+
+        <div>
+          <h3>Emissão dos teus bilhetes</h3>
+
+          <p>
+            Os bilhetes dos operadores selecionados ficarão disponíveis
+            após a confirmação do pagamento e a emissão bem-sucedida.
+          </p>
+
+          <p className="ticket-info-secondary">
+            Poderás consultar os títulos de transporte na tua área de bilhetes.
+          </p>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default TripSummary
