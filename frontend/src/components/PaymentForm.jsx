@@ -1,0 +1,387 @@
+import { useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import {
+  createPayment,
+  confirmPayment,
+  issueTickets,
+} from '../services/paymentService'
+import StatusMessage from './StatusMessage'
+import '../styles/PaymentForm.css'
+
+const DEFAULT_TRIP = {
+  origin: 'Braga',
+  destination: 'Viana do Castelo',
+  totalPrice: 4.85,
+  segments: [
+    {
+      operator: 'TUB',
+      origin: 'Braga',
+      destination: 'Braga',
+      price: 1.75,
+      name: 'Autocarro TUB',
+      description: 'Primeiro percurso',
+    },
+    {
+      operator: 'CP',
+      origin: 'Braga',
+      destination: 'Viana do Castelo',
+      price: 3.10,
+      name: 'Comboio CP',
+      description: 'Segundo percurso',
+    },
+  ],
+}
+
+const formatPrice = (value) =>
+  Number(value).toLocaleString('pt-PT', {
+    style: 'currency',
+    currency: 'EUR',
+  })
+
+function PaymentForm({ trip }) {
+  const selectedTrip = trip ?? DEFAULT_TRIP
+  const segments = selectedTrip.segments ?? []
+
+  const total = segments.reduce(
+    (sum, segment) => sum + Number(segment.price || 0),
+    0,
+  )
+
+  const totalPrice =
+    selectedTrip.totalPrice != null
+      ? Number(selectedTrip.totalPrice)
+      : total
+
+  const [phone, setPhone] = useState('')
+  const [status, setStatus] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [paymentId, setPaymentId] = useState(null)
+  const [paymentAmount, setPaymentAmount] = useState(totalPrice)
+  const [confirmed, setConfirmed] = useState(false)
+  const [tickets, setTickets] = useState(null)
+
+  async function handlePayment(event) {
+    event.preventDefault()
+
+    const phoneNumber = phone.replace(/\D/g, '')
+
+    if (!/^[0-9]{9}$/.test(phoneNumber)) {
+      setStatus({
+        type: 'error',
+        message: 'Introduz um número de telemóvel com 9 dígitos.',
+      })
+      return
+    }
+
+    if (segments.length === 0) {
+      setStatus({
+        type: 'error',
+        message: 'O percurso não contém etapas para pagar.',
+      })
+      return
+    }
+
+    if (
+      segments.some(
+        (segment) =>
+          !segment.operator ||
+          !segment.origin ||
+          !segment.destination ||
+          !Number.isFinite(Number(segment.price)) ||
+          Number(segment.price) <= 0,
+      )
+    ) {
+      setStatus({
+        type: 'error',
+        message: 'O percurso contém etapas com dados ou preços inválidos.',
+      })
+      return
+    }
+
+    setLoading(true)
+    setStatus({
+      type: 'info',
+      message: 'A enviar o pedido de pagamento...',
+    })
+
+    try {
+      const data = await createPayment({
+        reservationId: 1,
+        method: 'MB_WAY',
+        phoneNumber,
+        segments: segments.map((segment) => ({
+          operator: segment.operator,
+          origin: segment.origin,
+          destination: segment.destination,
+          price: Number(segment.price),
+          name: segment.name ?? '',
+          description: segment.description ?? '',
+        })),
+      })
+
+      if (data?.status !== 'PEDIDO_RECEBIDO' || !data?.paymentId) {
+        throw new Error('O servidor não confirmou a receção do pedido.')
+      }
+
+      setPaymentId(data.paymentId)
+      setPaymentAmount(Number(data.amount ?? totalPrice))
+      setConfirmed(false)
+      setTickets(null)
+
+      setStatus({
+        type: 'success',
+        message: 'Pedido recebido. O pagamento aguarda confirmação.',
+      })
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message: error.message || 'Não foi possível enviar o pedido.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleConfirmPayment() {
+    if (!paymentId || loading || confirmed) return
+
+    setLoading(true)
+
+    try {
+      const data = await confirmPayment(paymentId)
+
+      if (data?.status !== 'PAGAMENTO_CONFIRMADO') {
+        throw new Error('O pagamento ainda não está confirmado.')
+      }
+
+      setConfirmed(true)
+
+      setStatus({
+        type: 'success',
+        message: 'Pagamento confirmado. Já podes emitir os bilhetes.',
+      })
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message: error.message || 'Não foi possível confirmar o pagamento.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleIssueTickets() {
+    if (!paymentId || !confirmed || loading || tickets) return
+
+    setLoading(true)
+    setStatus({
+      type: 'info',
+      message: 'A emitir os bilhetes...',
+    })
+
+    try {
+      const data = await issueTickets(paymentId)
+
+      if (!Array.isArray(data) || data.length !== segments.length) {
+        throw new Error(
+          `Esperavam-se ${segments.length} bilhetes, mas o servidor devolveu ${Array.isArray(data) ? data.length : 0}.`,
+        )
+      }
+
+      setTickets(data)
+
+      setStatus({
+        type: 'success',
+        message: `${data.length} bilhete(s) emitido(s) com sucesso na simulação.`,
+      })
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message: error.message || 'Falha na emissão dos bilhetes.',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <aside className="payment-card">
+      {!tickets ? (
+        <>
+          <div className="payment-heading">
+            <div>
+              <p className="eyebrow">FINALIZAR COMPRA</p>
+              <h2>Pagamento</h2>
+              <span className="payment-caption">Total a pagar</span>
+            </div>
+
+            <strong className="payment-total">
+              {formatPrice(paymentAmount)}
+            </strong>
+          </div>
+
+          <div className="payment-notice">
+            <span aria-hidden="true">ⓘ</span>
+            <span>Confirma os dados antes de prosseguir.</span>
+          </div>
+
+          <h3 className="payment-section-title">
+            Método de pagamento
+          </h3>
+
+          <div className="payment-option selected">
+            <div className="mbway-logo">MB WAY</div>
+
+            <div className="payment-option-text">
+              <strong>MB WAY</strong>
+              <span>Autorização através da aplicação</span>
+            </div>
+
+            <span className="selected-radio" aria-label="Selecionado" />
+          </div>
+
+          <form onSubmit={handlePayment}>
+            <label htmlFor="phone">Número de telemóvel</label>
+
+            <div className="phone-input">
+              <span className="phone-prefix">🇵🇹 +351</span>
+
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="912 345 678"
+                value={phone}
+                onChange={(event) => {
+                  setPhone(event.target.value)
+                  setStatus(null)
+                  setPaymentId(null)
+                  setPaymentAmount(totalPrice)
+                  setConfirmed(false)
+                  setTickets(null)
+                }}
+                maxLength={11}
+                disabled={loading || Boolean(paymentId)}
+              />
+            </div>
+
+            {!paymentId && (
+              <button
+                className="pay-button"
+                type="submit"
+                disabled={loading}
+              >
+                {loading
+                  ? 'A enviar pedido...'
+                  : `Confirmar e pagar · ${formatPrice(totalPrice)}`}
+              </button>
+            )}
+          </form>
+
+          {paymentId && !confirmed && (
+            <button
+              className="confirm-simulation-button"
+              type="button"
+              onClick={handleConfirmPayment}
+              disabled={loading}
+            >
+              {loading
+                ? 'A confirmar...'
+                : 'Simular confirmação do pagamento'}
+            </button>
+          )}
+
+          {confirmed && (
+            <button
+              className="pay-button"
+              type="button"
+              onClick={handleIssueTickets}
+              disabled={loading}
+            >
+              {loading ? 'A emitir bilhetes...' : 'Emitir bilhetes'}
+            </button>
+          )}
+
+          <div id="payment-status" aria-live="polite">
+            <StatusMessage
+              message={status?.message}
+              type={status?.type}
+            />
+          </div>
+
+          {confirmed && (
+            <div className="payment-confirmed">
+              <strong>Pagamento confirmado</strong>
+              <span>Referência: {paymentId}</span>
+            </div>
+          )}
+
+          <p className="payment-terms">
+            Ao continuar, aceitas as condições de compra e transporte.
+          </p>
+
+          <div className="secure-note">
+            <span aria-hidden="true">✓</span>
+            <span>Transação simulada · PentaMove</span>
+          </div>
+        </>
+      ) : (
+        <section className="tickets-result">
+          <p className="eyebrow">COMPRA CONCLUÍDA</p>
+          <h2>Os teus bilhetes</h2>
+          <p>
+            Pagamento confirmado · Total: {formatPrice(paymentAmount)}
+          </p>
+
+          {tickets.map((ticket) => (
+            <article className="issued-ticket" key={ticket.ticketId}>
+              <div>
+                <span className="ticket-operator">
+                  {ticket.operator}
+                </span>
+
+                <h3>
+                  {ticket.origin} → {ticket.destination}
+                </h3>
+
+                <p>Referência: {ticket.ticketId}</p>
+
+                <strong>
+                  {formatPrice(ticket.amount)}
+                </strong>
+              </div>
+
+              <div className="ticket-qr">
+                <QRCodeSVG
+                  value={ticket.qrCode}
+                  size={150}
+                  level="M"
+                  includeMargin
+                  title={`QR code do bilhete ${ticket.operator}`}
+                />
+
+                <span>QR code de demonstração</span>
+              </div>
+            </article>
+          ))}
+
+          <p className="simulation-note">
+            Bilhetes e códigos QR de demonstração.
+            Não são válidos para viajar.
+          </p>
+
+          <div aria-live="polite">
+            <StatusMessage
+              message={status?.message}
+              type={status?.type}
+            />
+          </div>
+        </section>
+      )}
+    </aside>
+  )
+}
+
+export default PaymentForm
