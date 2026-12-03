@@ -1,0 +1,90 @@
+package pt.pentamove.backend.reservation;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import pt.pentamove.backend.passenger.Passenger;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/** {0a.4.1.d} reservas e viagens: uma reserva tem um ou mais troços, um por operador. */
+@Entity
+@Table(name = "reservations")
+public class Reservation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "passenger_id")
+    private Passenger passenger;
+
+    @Column(nullable = false)
+    private String origin;
+
+    @Column(nullable = false)
+    private String destination;
+
+    @Column(nullable = false, length = 3)
+    private String currency = "EUR";
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReservationStatus status = ReservationStatus.PENDENTE;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("seq ASC")
+    private List<ReservationSegment> segments = new ArrayList<>();
+
+    protected Reservation() {
+    }
+
+    public Reservation(Passenger passenger, String origin, String destination) {
+        this.passenger = passenger;
+        this.origin = origin;
+        this.destination = destination;
+    }
+
+    public void addSegment(ReservationSegment segment) {
+        segment.setReservation(this);
+        segments.add(segment);
+    }
+
+    /** Total da reserva = soma dos preços dos troços. */
+    public BigDecimal getTotal() {
+        return segments.stream()
+                .map(ReservationSegment::getPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void markAsPaid() {
+        this.status = ReservationStatus.PAGA;
+    }
+
+    public Long getId() { return id; }
+    public Passenger getPassenger() { return passenger; }
+    public String getOrigin() { return origin; }
+    public String getDestination() { return destination; }
+    public String getCurrency() { return currency; }
+    public ReservationStatus getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
+    public List<ReservationSegment> getSegments() { return segments; }
+}
