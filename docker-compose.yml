@@ -1,0 +1,85 @@
+# PentaMove – ambiente de desenvolvimento
+#
+#   docker compose up -d                      -> PostgreSQL + Kafka (o backend corre com ./mvnw)
+#   docker compose --profile tools up -d      -> + Kafka UI em http://localhost:8085
+#   docker compose --profile app up -d --build -> + backend em contentor (http://localhost:8080)
+#
+# Os valores por omissão estão em .env.example (copiar para .env para os alterar).
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pentamove-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pentamove}
+      POSTGRES_USER: ${POSTGRES_USER:-pentamove}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pentamove} -d ${POSTGRES_DB:-pentamove}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Kafka em modo KRaft (sem Zookeeper), um só broker para desenvolvimento.
+  # No deployment do relatório o cluster tem 3 brokers; aqui basta um.
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: pentamove-kafka
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      # INTERNAL: usado pelos outros contentores (kafka:29092)
+      # EXTERNAL: usado pelo backend a correr no PC (localhost:9092)
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:${KAFKA_PORT:-9092}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  # Interface web para ver os tópicos e as mensagens (útil para a demonstração).
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: pentamove-kafka-ui
+    profiles: ["tools"]
+    depends_on:
+      - kafka
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: pentamove
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  backend:
+    build: ./backend
+    container_name: pentamove-backend
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pentamove}
+      DB_USER: ${POSTGRES_USER:-pentamove}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+
+volumes:
+  postgres-data:
+  kafka-data:

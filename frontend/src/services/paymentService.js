@@ -1,5 +1,6 @@
 
-const API_URL = 'http://localhost:8080/api'
+// Pode ser alterado com VITE_API_URL (ficheiro frontend/.env), por exemplo em Docker.
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api'
 
 async function requestApi(url, options = {}) {
   const response = await fetch(url, {
