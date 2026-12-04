@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OTP2 Lab — Pentágono Urbano: 5 municípios</title>
+<style>
+:root{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1b2935;background:#f2f5f8;line-height:1.5}
+*{box-sizing:border-box}body{margin:0}header{background:#172a3c;color:white;padding:22px max(20px,calc((100vw - 1140px)/2))}header h1{font-size:1.45rem;margin:0 0 5px}header p{color:#cad7e4;margin:0}main{max-width:1140px;margin:auto;padding:18px 18px 48px}.panel{background:white;border:1px solid #dce4ec;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #0e2b4310}.intro{color:#536271;margin-top:2px}label{display:block;font-weight:600;font-size:.87rem;color:#314658;margin-bottom:4px}input{border:1px solid #b5c4d2;border-radius:7px;padding:10px;min-height:42px;background:white;color:#1b2935;max-width:100%}.options{display:flex;align-items:end;flex-wrap:wrap;gap:12px}.opt{min-width:168px}.opt input{width:100%}button{border:0;border-radius:8px;padding:11px 15px;min-height:43px;font:inherit;font-weight:650;cursor:pointer;background:#e9eef3;color:#17314a}button:disabled{cursor:default;opacity:.45}button.primary{background:#1269a1;color:white}button.secondary{background:#e9f3fa;color:#0a5a88}button:hover:not(:disabled){filter:brightness(.96)}.hint{font-size:.85rem;color:#657582;margin:10px 0 0}.notice{border-left:4px solid #bb8d2b;padding:10px 14px;background:#fff9e8;border-radius:6px;font-size:.9rem}.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.stat{background:white;border:1px solid #dae3ea;border-radius:10px;padding:14px}.stat b{font-size:1.6rem;display:block}.stat span{font-size:.83rem;color:#596878}.stat.ok b{color:#187347}.stat.warn b{color:#a26a0a}.progress{height:12px;background:#dfe7ef;border-radius:10px;overflow:hidden;margin-top:12px}.fill{height:100%;width:0;background:#1587b6;transition:width .15s}.status{min-height:24px;color:#516576;margin-top:8px}.control-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.control-row h2{margin:0;font-size:1.15rem}.small{font-size:.83rem;color:#617080}.tablewrap{overflow:auto;max-height:650px;border:1px solid #e1e6ed;border-radius:8px;margin-top:14px}table{width:100%;border-collapse:collapse;font-size:.87rem}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #e4eaf0;vertical-align:top}th{position:sticky;top:0;background:#f1f5f9;z-index:1;color:#354d60}tr:nth-child(even){background:#fbfcfe}.oktxt{color:#156d44;font-weight:650}.warntxt{color:#a26609;font-weight:650}.errtxt{color:#b02b2b;font-weight:650}.tag{display:inline-block;border:1px solid #d0d9e2;border-radius:30px;padding:1px 7px;font-size:.75rem;color:#566b7d;white-space:nowrap}details{margin:4px 0}summary{cursor:pointer;color:#145f92}code{font-size:.78rem;word-break:break-all}.empty{text-align:center;color:#768998;padding:30px}.foot{font-size:.84rem;color:#576b78}.hidden{display:none!important}@media(max-width:750px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:18px}main{padding:12px}.panel{padding:14px}}@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>OTP2 Lab — Testes do Pentágono Urbano</h1>
+<p>Apenas Braga, Guimarães, Vila Nova de Famalicão, Barcelos e Viana do Castelo</p>
+</header>
+<main>
+<section class="panel">
+<p class="intro">Testa automaticamente as <strong>20 ligações direcionais</strong> entre os cinco municípios, em três horas do dia, consultando o teu servidor OpenTripPlanner. <strong>Fafe não faz parte da bateria.</strong></p>
+<div class="notice"><strong>Viana do Castelo: cobertura parcial.</strong> Não há GTFS da rede urbana local neste projeto. Podem existir itinerários regionais para Viana, mas a ausência de resultados não prova um erro do OTP2.</div>
+<div class="options" style="margin-top:16px">
+ <div class="opt"><label for="date">Data de teste</label><input type="date" id="date" value="2026-11-02"></div>
+ <div class="opt" style="flex:1;min-width:250px"><label for="api">API GraphQL (automática, ou personalizar)</label><input id="api" type="text" style="width:100%" placeholder="Detetar automaticamente no localhost:18300" autocomplete="off"></div>
+ <button class="primary" id="run">▶ Executar 60 testes</button>
+ <button id="stop" disabled>Parar</button>
+</div>
+<p class="hint">Horas testadas: 08:00, 13:00 e 18:00 (hora de Portugal). A data inicial é 2/11/2026 para poderes comparar com o relatório anterior. Usa outra data quando quiseres. Os pontos são coordenadas aproximadas do centro de cada cidade.</p>
+<div class="progress" role="progressbar" aria-label="Progresso dos testes" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0" id="progress"><div class="fill" id="fill"></div></div>
+<div id="status" class="status" aria-live="polite">Pronto a iniciar. O servidor OTP2 tem de estar ligado.</div>
+</section>
+<div class="stats" aria-label="Resumo de resultados">
+<div class="stat"><b id="all">0/60</b><span>Consultas feitas</span></div>
+<div class="stat ok"><b id="found">0</b><span>Com autocarro</span></div>
+<div class="stat warn"><b id="missing">0</b><span>Sem itinerário</span></div>
+<div class="stat"><b id="multi">0</b><span>Com alternativas multioperador</span></div>
+<div class="stat"><b id="errors">0</b><span>Erros da API</span></div>
+</div>
+<section class="panel" style="margin-top:16px">
+<div class="control-row"><h2>Resultados por ligação</h2><div><button class="secondary" id="csv" disabled>Exportar CSV</button> <button class="secondary" id="json" disabled>Exportar JSON</button></div></div>
+<div class="tablewrap"><table><thead><tr><th>Origem → Destino</th><th>Hora</th><th>Resultado</th><th>Melhor opção</th><th>Operadoras</th><th>Observações</th></tr></thead><tbody id="rows"><tr><td class="empty" colspan="6">Executa os testes para ver os resultados.</td></tr></tbody></table></div>
+</section>
+<p class="foot">Interpretação: “sem itinerário” significa que, com estes dados, origem, destino e hora, o OTP2 não devolveu uma alternativa de autocarro. Não confirma inexistência de transporte real. Durações e transbordos dependem dos horários GTFS, que podem ser provisórios. A bateria não valida preços, reservas, GPS em tempo real ou horários oficiais.</p>
+</main>
+<script>
+'use strict';
+const PLACES = [
+  {id:'BRG',name:'Braga',lat:41.5518,lon:-8.4229},
+  {id:'GMR',name:'Guimarães',lat:41.4425,lon:-8.2918},
+  {id:'FAM',name:'Vila Nova de Famalicão',lat:41.4075,lon:-8.5198},
+  {id:'BCL',name:'Barcelos',lat:41.5317,lon:-8.6186},
+  {id:'VCT',name:'Viana do Castelo',lat:41.6932,lon:-8.8329}
+];
+const HOURS=['08:00','13:00','18:00'];
+const API_PATHS=['/otp/gtfs/v1','/api/graphql','/api/otp/gtfs/v1','/graphql','http://localhost:18080/otp/gtfs/v1'];
+const $ = id => document.getElementById(id);
+let results=[], requestedStop=false, running=false, successfulEndpoint='';
+const escapeHtml = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function getJobs(){const jobs=[];for (const hour of HOURS) for (const a of PLACES) for (const b of PLACES) if(a.id!==b.id) jobs.push({from:a,to:b,hour});return jobs;}
+function portugalUtcOffset(date){
+ const d=new Date(`${date}T12:00:00Z`);
+ const zone=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Lisbon',timeZoneName:'shortOffset'}).formatToParts(d).find(p=>p.type==='timeZoneName')?.value;
+ return zone==='GMT+1'?'+01:00':'+00:00';
+}
+function queryFor(job,date){
+ const offset=portugalUtcOffset(date);
+ const coord=(p)=>`{ location: { coordinate: { latitude: ${p.lat}, longitude: ${p.lon} } } }`;
+ return `query { planConnection( origin: ${coord(job.from)}, destination: ${coord(job.to)}, dateTime: { earliestDeparture: "${date}T${job.hour}:00${offset}" }, modes: { direct: [WALK], transit: { transit: [{ mode: BUS }] } }, first: 5 ) { edges { node { start end legs { mode from {name} to {name} route { shortName agency { name } } } } } routingErrors { code description } } }`;
+}
+async function post(api,query){
+ const ctl = new AbortController();const timeout=setTimeout(()=>ctl.abort(),20000);
+ try {
+  const resp=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query}),signal:ctl.signal});
+  const raw=await resp.text();let value;try{value=JSON.parse(raw)}catch{throw Error(`Resposta não JSON (HTTP ${resp.status})`)}
+  if(!resp.ok)throw Error(`HTTP ${resp.status}: ${JSON.stringify(value).slice(0,180)}`);
+  if(Array.isArray(value.errors)&&value.errors.length)throw Error(value.errors.map(x=>x.message).join('; ').slice(0,250));
+  if(!value.data?.planConnection)throw Error('A resposta não contém planConnection');
+  return value;
+ } finally {clearTimeout(timeout)}
+}
+async function checkEndpoint(date){
+ const manual=$('api').value.trim();const candidates=manual?[manual]:API_PATHS;
+ const job={from:PLACES[0],to:PLACES[1],hour:'08:00'};
+ let errors=[];
+ for(const endpoint of candidates){
+  $('status').textContent=`A verificar ligação ao OTP2: ${endpoint}`;
+  try{const result=await post(endpoint,queryFor(job,date));return {endpoint,probe:result,job}}
+  catch(e){errors.push(`${endpoint}: ${e.message}`)}
+ }
+ throw Error('Não foi possível comunicar com a API. Confirma que o OTP2 está ligado e, se necessário, introduz o endereço da API no campo. Detalhes: '+errors.join(' | ').slice(0,500));
+}
+function localTime(value){if(!value)return '—';const date=new Date(value);return isNaN(date)?'—':new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',hour:'2-digit',minute:'2-digit'}).format(date)}
+function durationText(minutes){if(!Number.isFinite(minutes)||minutes<0)return '—';const m=Math.round(minutes);return m>=60?`${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`:`${m} min`}
+function analyze(job,date,data){
+ const conn=data.data.planConnection;const allEdges=conn.edges||[];
+ const itineraries=allEdges.map(({node})=>{if(!node)return null;const buses=(node.legs||[]).filter(l=>l.mode==='BUS');if(!buses.length)return null;
+  const agencies=[...new Set(buses.map(l=>l.route?.agency?.name||'Desconhecida'))];
+  const mins=(new Date(node.end)-new Date(node.start))/60000;
+  return {start:node.start,end:node.end,durationMinutes:mins,transfers:Math.max(0,buses.length-1),lines:buses.map(l=>l.route?.shortName||'?'),agencies,legs:node.legs||[]};}).filter(Boolean);
+ const best=itineraries[0]||null;
+ const hasMulti=itineraries.some(x=>x.agencies.length>1);
+ const warnings=[];
+ if(best&&best.durationMinutes>240)warnings.push('Duração superior a 4 horas');
+ if(best&&best.transfers>=4)warnings.push('4 ou mais transbordos');
+ if((conn.routingErrors||[]).length)warnings.push(conn.routingErrors.map(x=>x.code).join(', '));
+ if(job.from.id==='VCT'||job.to.id==='VCT')warnings.push('Viana: cobertura parcial');
+ return {date,from:job.from.name,to:job.to.name,fromId:job.from.id,toId:job.to.id,searchHour:job.hour,status:best?'Com autocarro':'Sem itinerário',options:itineraries.length,alternativesWithMultipleOperators:itineraries.filter(x=>x.agencies.length>1).length,hasMultiOperator:hasMulti,best,warnings,routingErrors:conn.routingErrors||[]};
+}
+function failure(job,date,error){return {date,from:job.from.name,to:job.to.name,fromId:job.from.id,toId:job.to.id,searchHour:job.hour,status:'Erro da API',options:0,alternativesWithMultipleOperators:0,hasMultiOperator:false,best:null,warnings:[error.message],routingErrors:[]}}
+function render(){
+ $('all').textContent=`${results.length}/60`;
+ $('found').textContent=results.filter(r=>r.status==='Com autocarro').length;
+ $('missing').textContent=results.filter(r=>r.status==='Sem itinerário').length;
+ $('multi').textContent=results.filter(r=>r.hasMultiOperator).length;
+ $('errors').textContent=results.filter(r=>r.status==='Erro da API').length;
+ $('fill').style.width=(results.length/60*100)+'%';$('progress').setAttribute('aria-valuenow',results.length);
+ $('csv').disabled=$('json').disabled=!results.length;
+ if(!results.length)return;
+ $('rows').innerHTML=results.map(r=>{
+  const best=r.best;const statusClass=r.status==='Com autocarro'?'oktxt':r.status==='Erro da API'?'errtxt':'warntxt';
+  const detail=best?`<strong>${escapeHtml(localTime(best.start))}–${escapeHtml(localTime(best.end))}</strong> · ${escapeHtml(durationText(best.durationMinutes))}<div>${best.transfers} transbordo(s) · ${r.options} opção(ões)</div><div>${escapeHtml(best.lines.join(' → '))}</div>`:'—';
+  const agencies=best?escapeHtml(best.agencies.join(' + ')):'—';
+  const info=(r.warnings||[]).map(s=>escapeHtml(s)).join('; ');
+  const more=best?`<details><summary>Ver detalhes dos troços</summary>${best.legs.map(l=>`<div><strong>${escapeHtml(l.mode)}</strong> ${escapeHtml(l.route?.shortName||'')} · ${escapeHtml(l.from?.name||'?')} → ${escapeHtml(l.to?.name||'?')}</div>`).join('')}</details>`:'';
+  return `<tr><td><strong>${escapeHtml(r.from)}</strong> → ${escapeHtml(r.to)}${r.toId==='VCT'||r.fromId==='VCT'?'<div class="tag">Viana parcial</div>':''}</td><td>${escapeHtml(r.searchHour)}</td><td class="${statusClass}">${escapeHtml(r.status)}</td><td>${detail}${more}</td><td>${agencies}</td><td>${info||'—'}</td></tr>`;
+ }).join('');
+}
+function setRunning(value){running=value;$('run').disabled=value;$('stop').disabled=!value;$('date').disabled=value;$('api').disabled=value;}
+function download(filename,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+function csvCell(s){return '"'+String(s??'').replace(/"/g,'""')+'"'}
+$('json').addEventListener('click',()=>download(`otp2-pentagono-5-cidades-${$('date').value}.json`,JSON.stringify({generatedAt:new Date().toISOString(),api:successfulEndpoint,cityCount:5,queries:results.length,hours:HOURS,results},null,2),'application/json;charset=utf-8'));
+$('csv').addEventListener('click',()=>{
+ const header=['Data','Hora de pesquisa','Origem','Destino','Estado','Opções','Hora partida','Hora chegada','Duração (min)','Transbordos','Linhas','Operadoras','Alternativas multioperador','Avisos'];
+ const rows=results.map(r=>[r.date,r.searchHour,r.from,r.to,r.status,r.options,localTime(r.best?.start),localTime(r.best?.end),r.best?.durationMinutes==null?'':Math.round(r.best.durationMinutes),r.best?.transfers??'',r.best?.lines?.join(' → ')||'',r.best?.agencies?.join(' + ')||'',r.alternativesWithMultipleOperators,(r.warnings||[]).join(' | ')]);
+ download(`otp2-pentagono-5-cidades-${$('date').value}.csv`,'\ufeff'+[header,...rows].map(row=>row.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');
+});
+$('stop').addEventListener('click',()=>{requestedStop=true;$('status').textContent='A terminar após a consulta atual…'});
+$('run').addEventListener('click',async()=>{
+ if(running)return;
+ const date=$('date').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('Escolhe uma data válida.');return}
+ results=[];requestedStop=false;successfulEndpoint='';$('rows').innerHTML='<tr><td class="empty" colspan="6">A iniciar consultas…</td></tr>';render();setRunning(true);
+ const jobs=getJobs();
+ try{
+  const {endpoint,probe}=await checkEndpoint(date);successfulEndpoint=endpoint;
+  $('status').textContent=`Ligação estabelecida via ${endpoint}. A testar 60 ligações…`;
+  // Reutiliza a consulta de diagnóstico como primeiro resultado, evitando duplicação.
+  results.push(analyze(jobs[0],date,probe));render();
+  for(let i=1;i<jobs.length&&!requestedStop;i++){
+   try{const data=await post(endpoint,queryFor(jobs[i],date));results.push(analyze(jobs[i],date,data))}
+   catch(err){results.push(failure(jobs[i],date,err))}
+   render();$('status').textContent=`${results.length}/60 consultas concluídas · ${jobs[i].from.name} → ${jobs[i].to.name} · ${jobs[i].hour}`;
+  }
+  const found=results.filter(r=>r.status==='Com autocarro').length;const miss=results.filter(r=>r.status==='Sem itinerário').length;const err=results.filter(r=>r.status==='Erro da API').length;
+  $('status').textContent=requestedStop?`Interrompido: ${results.length}/60 consultas. Podes exportar os resultados parciais.`:`Concluído: ${found} com autocarro, ${miss} sem itinerário, ${err} erros da API. Podes exportar CSV/JSON.`;
+ }catch(e){$('status').textContent=`Não foi possível iniciar: ${e.message}`;$('rows').innerHTML='<tr><td class="empty" colspan="6">Falha de ligação. Verifica a mensagem acima.</td></tr>'}
+ finally{setRunning(false)}
+});
+</script>
+</body>
+</html>

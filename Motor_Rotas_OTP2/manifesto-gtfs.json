@@ -1,0 +1,44 @@
+[
+  {
+    "feedId": "TUBA_BCL",
+    "filename": "11_gtfs_bcl_v4.4.1_20251120-tuba.zip",
+    "bytes": 6900233,
+    "sha256": "12f67409917d12caa7b411dea59887b0fb3f79779f1d8e6ccacd306c1e3eb2c2"
+  },
+  {
+    "feedId": "AVE",
+    "filename": "gtfs_ave_2026_AGENCIA_CORRIGIDA_OTP2.zip",
+    "bytes": 17871598,
+    "sha256": "01b1a8b3a54f6e72c0e9ddecd4b2bc251841135ccb9c2beda229826ea8f6e029"
+  },
+  {
+    "feedId": "CAV_L1",
+    "filename": "gtfs_cav_9.4.2_20251120_l1.zip",
+    "bytes": 2295869,
+    "sha256": "53b2be46e1a3af56e2f7df4517cc7ae97a8ce3d5fc66e44317a03a70951e9ee6"
+  },
+  {
+    "feedId": "CAV_L2",
+    "filename": "gtfs_cav_v9.4.1_20251120_l2.zip",
+    "bytes": 4836169,
+    "sha256": "0a9db7fd3ab3011fad0312666d1a90b4df9943ba4d2e9acdb2c1b017f0037655"
+  },
+  {
+    "feedId": "MOBIAVE",
+    "filename": "opengtfs_famalicao_MOBIAVE_GEOMETRIA_CORRIGIDA_2026.zip",
+    "bytes": 3764735,
+    "sha256": "c35d9982a638bd1231699d45e5ae474fdea93dff4be1eab4d66e5d4a2072c70f"
+  },
+  {
+    "feedId": "TUB_BRAGA",
+    "filename": "tub_calendarios_2026_CABECALHOS_CORRIGIDOS.zip",
+    "bytes": 1803654,
+    "sha256": "7aca988ca676c6f3c9151e84bc0b602f99abde5f414fd58aa3d819d7490594cd"
+  },
+  {
+    "feedId": "GUIMABUS",
+    "filename": "xi_gmr_gtfs_complete.zip",
+    "bytes": 1420754,
+    "sha256": "be3304359672b508262830e7a5fd0e6ce43a4e758e76572d2f00576f3f8358ba"
+  }
+]
