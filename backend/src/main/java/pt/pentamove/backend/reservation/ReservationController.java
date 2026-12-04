@@ -2,10 +2,14 @@ package pt.pentamove.backend.reservation;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pt.pentamove.backend.reservation.ReservationDtos.CreateReservationRequest;
 import pt.pentamove.backend.reservation.ReservationDtos.ReservationResponse;
 import pt.pentamove.backend.ticket.TicketDtos.CancellationResponse;
 import pt.pentamove.backend.ticket.TicketService;
@@ -22,6 +26,13 @@ public class ReservationController {
     public ReservationController(ReservationService reservationService, TicketService ticketService) {
         this.reservationService = reservationService;
         this.ticketService = ticketService;
+    }
+
+    /** Cria uma reserva com o percurso escolhido na página inicial (fica por pagar). */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReservationResponse createReservation(@RequestBody CreateReservationRequest request) {
+        return reservationService.createReservation(request);
     }
 
     @GetMapping("/{id}")

@@ -453,3 +453,21 @@
     flex-direction: column;
   }
 }
+
+.choose-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.route-action {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.choose-error {
+  flex-basis: 100%;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}

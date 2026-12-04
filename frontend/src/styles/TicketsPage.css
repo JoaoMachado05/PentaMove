@@ -511,3 +511,10 @@
   color: #176444;
   font-weight: 700;
 }
+
+.trip-header p.trip-departure {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}

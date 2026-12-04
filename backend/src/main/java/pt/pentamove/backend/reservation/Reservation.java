@@ -53,6 +53,10 @@ public class Reservation {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** Data e hora de partida da viagem escolhida na pesquisa (pode faltar nas reservas antigas). */
+    @Column(name = "departure_at")
+    private Instant departureAt;
+
     @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("seq ASC")
     private List<ReservationSegment> segments = new ArrayList<>();
@@ -64,6 +68,11 @@ public class Reservation {
         this.passenger = passenger;
         this.origin = origin;
         this.destination = destination;
+    }
+
+    public Reservation(Passenger passenger, String origin, String destination, Instant departureAt) {
+        this(passenger, origin, destination);
+        this.departureAt = departureAt;
     }
 
     public void addSegment(ReservationSegment segment) {
@@ -102,5 +111,6 @@ public class Reservation {
     public ReservationStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getCancelledAt() { return cancelledAt; }
+    public Instant getDepartureAt() { return departureAt; }
     public List<ReservationSegment> getSegments() { return segments; }
 }

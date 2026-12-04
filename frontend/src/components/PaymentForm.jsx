@@ -106,7 +106,7 @@ function PaymentForm({ trip }) {
 
     try {
       const data = await createPayment({
-        reservationId: 1,
+        reservationId: trip?.reservationId ?? 1,
         method: 'MB_WAY',
         phoneNumber,
         segments: segments.map((segment) => ({

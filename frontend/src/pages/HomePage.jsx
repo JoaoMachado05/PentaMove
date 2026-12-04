@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import '../styles/HomePage.css'
 import { searchRoutes } from '../services/routeService'
+import { createReservation } from '../services/reservationService'
 
 /**
  * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
@@ -51,6 +52,7 @@ function HomePage() {
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [choosing, setChoosing] = useState({ routeId: null, error: '' })
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -99,6 +101,67 @@ function HomePage() {
     setLoading(false)
   }
 }
+
+
+  /**
+   * Cria a reserva (por pagar) com o percurso escolhido e segue para o pagamento dessa reserva
+   * (UC 4.1 -> UC 4.2). Cada "Escolher" é uma reserva nova: dá para marcar outro dia ou o regresso.
+   * Os troços a pé não têm bilhete, por isso não entram na reserva.
+   */
+  async function handleChoose(route) {
+    setChoosing({ routeId: route.id, error: '' })
+    try {
+      const departureAt = new Date(`${form.date}T${route.departure}:00`)
+      const reservation = await createReservation({
+        origin: form.origin,
+        destination: form.destination,
+        departureAt: Number.isNaN(departureAt.getTime()) ? null : departureAt.toISOString(),
+        legs: route.legs
+          .filter((leg) => leg.mode !== 'A pé')
+          .map((leg) => ({
+            operator: leg.operatorCode,
+            origin: leg.origin,
+            destination: leg.destination,
+            price: leg.price,
+            name: `${leg.mode} ${leg.operator}`,
+            description: leg.label,
+          })),
+      })
+
+      navigate('/pagamento', {
+        state: {
+          trip: {
+            id: route.id,
+            reservationId: reservation.id,
+            origin: form.origin,
+            destination: form.destination,
+            departure: route.departure,
+            departureAt: reservation.departureAt,
+            arrival: route.arrival,
+            duration: route.duration,
+            totalPrice: route.price,
+            passengerName: 'Ana',
+            fareType: route.fareType,
+            segments: route.legs.map((leg, index) => ({
+              id: `${route.id}-${index}`,
+              operator: leg.operator,
+              operatorCode: leg.operatorCode,
+              mode: leg.mode,
+              name: `${leg.mode} ${leg.operator}`,
+              description: leg.label,
+              origin: leg.origin,
+              destination: leg.destination,
+              price: leg.price,
+              fareType: leg.fareType,
+              fareDescription: leg.fareDescription,
+            })),
+          },
+        },
+      })
+    } catch (err) {
+      setChoosing({ routeId: route.id, error: err.message || 'Não foi possível reservar este percurso.' })
+    }
+  }
 
   return (
     <div className="home">
@@ -220,40 +283,18 @@ function HomePage() {
                     <button
                       type="button"
                       className="choose-button"
-                      disabled={route.price == null}
-                      onClick={() =>
-                        navigate('/pagamento', {
-                          state: {
-                            trip: {
-                              id: route.id,
-                              origin: form.origin,
-                              destination: form.destination,
-                              departure: route.departure,
-                              arrival: route.arrival,
-                              duration: route.duration,
-                              totalPrice: route.price,
-                              passengerName: 'Ana',
-                              fareType: route.fareType,
-                              segments: route.legs.map((leg, index) => ({
-                                id: `${route.id}-${index}`,
-                                operator: leg.operator,
-                                operatorCode: leg.operatorCode,
-                                mode: leg.mode,
-                                name: `${leg.mode} ${leg.operator}`,
-                                description: leg.label,
-                                origin: leg.origin,
-                                destination: leg.destination,
-                                price: leg.price,
-                                fareType: leg.fareType,
-                                fareDescription: leg.fareDescription,
-                              }))
-                            },
-                          },
-                        })
-                      }
+                      disabled={route.price == null || (choosing.routeId !== null && !choosing.error)}
+                      onClick={() => handleChoose(route)}
                     >
-                      {route.price == null ? 'Tarifa por integrar' : 'Escolher'}
+                      {route.price == null
+                        ? 'Tarifa por integrar'
+                        : choosing.routeId === route.id && !choosing.error
+                          ? 'A reservar…'
+                          : 'Escolher'}
                     </button>
+                    {choosing.routeId === route.id && choosing.error && (
+                      <span className="choose-error">{choosing.error}</span>
+                    )}
                   </div>
                 </li>
               ))}

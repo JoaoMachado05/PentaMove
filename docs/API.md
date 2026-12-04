@@ -10,10 +10,29 @@ e o backend trabalharem com o mesmo contrato.
 
 | Método | Caminho | Descrição |
 |---|---|---|
+| POST | `/reservations` | Cria uma reserva nova (`PENDENTE`) com o percurso escolhido na página inicial (HTTP 201) |
 | GET | `/reservations/{id}` | Reserva com os troços e o total |
 | GET | `/reservations?passengerId={id}` | Reservas de um passageiro (mais recentes primeiro) |
 
-Resposta:
+Pedido `POST /reservations` (ex.: o regresso Viana do Castelo → Braga no mesmo dia):
+
+```json
+{
+  "passengerId": 1,
+  "origin": "Viana do Castelo",
+  "destination": "Braga",
+  "departureAt": "2026-12-05T18:05:00Z",
+  "legs": [
+    { "operator": "CP", "origin": "Viana do Castelo", "destination": "Braga (Estação)", "price": 3.10, "name": "Comboio CP", "description": "Regional" },
+    { "operator": "TUB", "origin": "Braga (Estação)", "destination": "Braga", "price": 1.75, "name": "Autocarro TUB", "description": "Linha 7" }
+  ]
+}
+```
+
+A página inicial cria a reserva ao carregar em "Escolher" e abre o pagamento dessa reserva
+(`/pagamento`, com o percurso e o `reservationId` no estado da navegação).
+
+Resposta (GET e POST):
 
 ```json
 {
@@ -23,6 +42,7 @@ Resposta:
   "currency": "EUR",
   "total": 4.85,
   "status": "PENDENTE",
+  "departureAt": null,
   "legs": [
     { "operator": "TUB", "origin": "Braga", "destination": "Braga", "price": 1.75, "name": "Autocarro TUB", "description": "Primeiro percurso" },
     { "operator": "CP", "origin": "Braga", "destination": "Viana do Castelo", "price": 3.10, "name": "Comboio CP", "description": "Segundo percurso" }

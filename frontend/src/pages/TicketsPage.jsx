@@ -25,6 +25,7 @@ function formatDate(iso) {
 
 function formatDateTime(iso) {
   return new Date(iso).toLocaleString('pt-PT', {
+    weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -43,6 +44,7 @@ function groupByReservation(tickets) {
         destination: ticket.reservationDestination,
         total: ticket.reservationTotal,
         status: ticket.reservationStatus,
+        departureAt: ticket.departureAt,
         issuedAt: ticket.issuedAt,
         tickets: [],
       })
@@ -143,6 +145,10 @@ function TicketsPage() {
   const validTickets = useMemo(() => state.tickets.filter((t) => t.status === 'VALIDO'), [state.tickets])
   const historyTickets = useMemo(() => state.tickets.filter((t) => t.status !== 'VALIDO'), [state.tickets])
   const trips = groupByReservation(tab === 'valid' ? validTickets : historyTickets)
+  if (tab === 'valid') {
+    // Por usar: a próxima viagem primeiro.
+    trips.sort((a, b) => (a.departureAt ?? '9999').localeCompare(b.departureAt ?? '9999'))
+  }
 
   /** Só se pode cancelar uma viagem paga em que nenhum bilhete foi usado. */
   function canCancel(reservationId) {
@@ -252,6 +258,7 @@ function TicketsPage() {
                   <h2>
                     {trip.origin} <span className="trip-arrow">→</span> {trip.destination}
                   </h2>
+                  {trip.departureAt && <p className="trip-departure">Partida {formatDateTime(trip.departureAt)}</p>}
                   <p>
                     Reserva #{trip.reservationId} · comprada a {formatDate(trip.issuedAt)} ·{' '}
                     {trip.tickets.length} {trip.tickets.length === 1 ? 'bilhete' : 'bilhetes'}
