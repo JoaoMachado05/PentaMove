@@ -55,6 +55,23 @@ Título emitido:
   "amount": 3.10, "currency": "EUR", "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO" }
 ```
 
+## Bilhetes (página "Os meus bilhetes")
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| GET | `/tickets?passengerId={id}` | Bilhetes de um passageiro, os mais recentes primeiro |
+| GET | `/tickets/{ticketId}` | Um bilhete |
+
+Cada bilhete vem com os dados da reserva a que pertence, para a página os agrupar por viagem:
+
+```json
+{ "ticketId": "…", "reservationId": 1, "reservationOrigin": "Braga",
+  "reservationDestination": "Viana do Castelo", "reservationStatus": "PAGA", "reservationTotal": 4.85,
+  "seq": 2, "operator": "CP", "operatorName": "CP – Comboios de Portugal", "transport": "COMBOIO",
+  "origin": "Braga", "destination": "Viana do Castelo", "amount": 3.10, "currency": "EUR",
+  "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO", "issuedAt": "2026-12-03T18:57:00Z" }
+```
+
 ## Dados de demonstração
 
 A migração `V2__dados_demonstracao.sql` cria os operadores (TUB, Guimabus, Transdev, CP),

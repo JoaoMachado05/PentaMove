@@ -1,0 +1,32 @@
+package pt.pentamove.backend.ticket;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import pt.pentamove.backend.ticket.TicketDtos.PassengerTicket;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/tickets")
+public class TicketController {
+
+    private final TicketService ticketService;
+
+    public TicketController(TicketService ticketService) {
+        this.ticketService = ticketService;
+    }
+
+    /** Bilhetes de um passageiro, os mais recentes primeiro. */
+    @GetMapping
+    public List<PassengerTicket> getPassengerTickets(@RequestParam Long passengerId) {
+        return ticketService.getPassengerTickets(passengerId);
+    }
+
+    @GetMapping("/{ticketId}")
+    public PassengerTicket getTicket(@PathVariable String ticketId) {
+        return ticketService.getTicket(ticketId);
+    }
+}

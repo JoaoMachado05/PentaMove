@@ -6,4 +6,7 @@ import java.util.List;
 
 public interface TicketRepository extends JpaRepository<Ticket, String> {
     List<Ticket> findByPaymentIdOrderBySegmentSeqAsc(String paymentId);
+
+    /** Todos os bilhetes de um passageiro, os mais recentes primeiro. */
+    List<Ticket> findByPaymentReservationPassengerIdOrderByIssuedAtDescSegmentSeqAsc(Long passengerId);
 }
