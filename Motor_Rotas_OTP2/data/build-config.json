@@ -41,6 +41,11 @@
       "type": "gtfs",
       "feedId": "GUIMABUS",
       "source": "xi_gmr_gtfs_complete.zip"
+    },
+    {
+    "type": "gtfs",
+    "feedId": "CP",
+    "source": "gtfs_CP.zip"
     }
   ],
   "transitModelTimeZone": "Europe/Lisbon"
