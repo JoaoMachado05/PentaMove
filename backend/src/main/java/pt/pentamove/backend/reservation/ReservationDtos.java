@@ -43,7 +43,8 @@ public final class ReservationDtos {
             String origin,
             String destination,
             Instant departureAt,
-            List<NewLeg> legs
+            List<NewLeg> legs,
+            Boolean allowDuplicate
     ) {
     }
 

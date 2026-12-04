@@ -29,6 +29,11 @@ Pedido `POST /reservations` (ex.: o regresso Viana do Castelo → Braga no mesmo
 }
 ```
 
+Compras duplicadas: se a passageira já tiver uma viagem **paga** com a mesma origem e destino **no mesmo dia**
+(a qualquer hora; o regresso, com origem e destino trocados, não conta),
+a API responde **409** com `{"message": "...", "code": "VIAGEM_DUPLICADA"}`. A página pergunta
+"Queres comprar outra?" e, se a resposta for sim, repete o pedido com `"allowDuplicate": true`.
+
 A página inicial cria a reserva ao carregar em "Escolher" e abre o pagamento dessa reserva
 (`/pagamento`, com o percurso e o `reservationId` no estado da navegação).
 

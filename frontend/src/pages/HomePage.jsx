@@ -52,7 +52,7 @@ function HomePage() {
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [choosing, setChoosing] = useState({ routeId: null, error: '' })
+  const [choosing, setChoosing] = useState({ routeId: null, error: '', duplicate: false })
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -108,11 +108,12 @@ function HomePage() {
    * (UC 4.1 -> UC 4.2). Cada "Escolher" é uma reserva nova: dá para marcar outro dia ou o regresso.
    * Os troços a pé não têm bilhete, por isso não entram na reserva.
    */
-  async function handleChoose(route) {
-    setChoosing({ routeId: route.id, error: '' })
+  async function handleChoose(route, allowDuplicate = false) {
+    setChoosing({ routeId: route.id, error: '', duplicate: false })
     try {
       const departureAt = new Date(`${form.date}T${route.departure}:00`)
       const reservation = await createReservation({
+        allowDuplicate,
         origin: form.origin,
         destination: form.destination,
         departureAt: Number.isNaN(departureAt.getTime()) ? null : departureAt.toISOString(),
@@ -159,7 +160,11 @@ function HomePage() {
         },
       })
     } catch (err) {
-      setChoosing({ routeId: route.id, error: err.message || 'Não foi possível reservar este percurso.' })
+      setChoosing({
+        routeId: route.id,
+        error: err.message || 'Não foi possível reservar este percurso.',
+        duplicate: err.code === 'VIAGEM_DUPLICADA',
+      })
     }
   }
 
@@ -292,10 +297,24 @@ function HomePage() {
                           ? 'A reservar…'
                           : 'Escolher'}
                     </button>
-                    {choosing.routeId === route.id && choosing.error && (
+                    {choosing.routeId === route.id && choosing.error && !choosing.duplicate && (
                       <span className="choose-error">{choosing.error}</span>
                     )}
                   </div>
+
+                  {choosing.routeId === route.id && choosing.duplicate && (
+                    <div className="duplicate-warning" role="alert">
+                      <p>{choosing.error} Queres comprar outra?</p>
+                      <div className="duplicate-actions">
+                        <button type="button" className="choose-button" onClick={() => navigate('/bilhetes')}>
+                          Ver os meus bilhetes
+                        </button>
+                        <button type="button" className="buy-anyway" onClick={() => handleChoose(route, true)}>
+                          Comprar na mesma
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

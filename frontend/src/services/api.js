@@ -23,7 +23,10 @@ export async function requestApi(path, options = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new Error(data?.message || 'Ocorreu um erro ao comunicar com o servidor.')
+    const error = new Error(data?.message || 'Ocorreu um erro ao comunicar com o servidor.')
+    error.status = response.status
+    error.code = data?.code // ex.: VIAGEM_DUPLICADA
+    throw error
   }
 
   return data
