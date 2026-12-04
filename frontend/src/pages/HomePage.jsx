@@ -1,0 +1,272 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import '../styles/HomePage.css'
+
+/**
+ * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
+ *
+ * O formulário e o aspeto estão feitos. Os percursos ainda são dados de demonstração
+ * (DEMO_ROUTES): quando o motor de rotas estiver pronto, basta trocar a função
+ * searchRoutes() por uma chamada à API, que devolva percursos com o mesmo formato.
+ */
+
+const CITIES = ['Braga', 'Barcelos', 'Guimarães', 'Vila Nova de Famalicão', 'Viana do Castelo']
+
+const OPERATORS = [
+  { code: 'TUB', name: 'Transportes Urbanos de Braga', type: 'Autocarro' },
+  { code: 'GUIMABUS', name: 'Guimabus', type: 'Autocarro' },
+  { code: 'TRANSDEV', name: 'Transdev', type: 'Autocarro' },
+  { code: 'CP', name: 'CP – Comboios de Portugal', type: 'Comboio' },
+]
+
+const DEMO_ROUTES = [
+  {
+    id: 'r1',
+    tag: 'Mais rápido',
+    departure: '09:05',
+    arrival: '10:17',
+    duration: '1h 12min',
+    transfers: 1,
+    price: 4.85,
+    legs: [
+      { operator: 'TUB', mode: 'Autocarro', label: 'Linha 7' },
+      { operator: 'CP', mode: 'Comboio', label: 'Regional' },
+    ],
+  },
+  {
+    id: 'r2',
+    tag: 'Sem transbordos',
+    departure: '09:20',
+    arrival: '10:55',
+    duration: '1h 35min',
+    transfers: 0,
+    price: 5.4,
+    legs: [{ operator: 'TRANSDEV', mode: 'Autocarro', label: 'Expresso' }],
+  },
+  {
+    id: 'r3',
+    tag: 'Mais barato',
+    departure: '09:30',
+    arrival: '11:20',
+    duration: '1h 50min',
+    transfers: 1,
+    price: 4.2,
+    legs: [
+      { operator: 'TUB', mode: 'Autocarro', label: 'Linha 2' },
+      { operator: 'TRANSDEV', mode: 'Autocarro', label: 'Interurbano' },
+    ],
+  },
+]
+
+const STEPS = [
+  { n: '1', title: 'Planeia', text: 'Compara percursos de vários operadores numa só pesquisa.' },
+  { n: '2', title: 'Paga uma vez', text: 'Um único pagamento, mesmo com autocarro e comboio.' },
+  { n: '3', title: 'Viaja', text: 'Os bilhetes ficam no telemóvel, também sem rede.' },
+]
+
+function today() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function nextHour() {
+  const d = new Date()
+  d.setHours(d.getHours() + 1, 0, 0, 0)
+  return d.toTimeString().slice(0, 5)
+}
+
+function formatPrice(value) {
+  return value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
+}
+
+// Por agora devolve os percursos de demonstração. Mais tarde: GET /api/routes?...
+function searchRoutes() {
+  return DEMO_ROUTES
+}
+
+function HomePage() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({
+    origin: 'Braga',
+    destination: 'Viana do Castelo',
+    date: today(),
+    time: nextHour(),
+  })
+  const [routes, setRoutes] = useState(null)
+  const [error, setError] = useState('')
+
+  function update(field, value) {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  function swap() {
+    setForm((current) => ({ ...current, origin: current.destination, destination: current.origin }))
+  }
+
+  function handleSearch(event) {
+    event.preventDefault()
+
+    if (!form.origin.trim() || !form.destination.trim()) {
+      setError('Indica a origem e o destino.')
+      return
+    }
+
+    if (form.origin.trim().toLowerCase() === form.destination.trim().toLowerCase()) {
+      setError('A origem e o destino têm de ser diferentes.')
+      return
+    }
+
+    setError('')
+    setRoutes(searchRoutes(form))
+  }
+
+  return (
+    <div className="home">
+      <section className="home-hero">
+        <div className="home-hero-inner">
+          <p className="home-kicker">Pentágono Urbano · Minho</p>
+          <h1>
+            Uma viagem. Vários transportes.
+            <span> Um só bilhete.</span>
+          </h1>
+          <p className="home-lead">
+            Planeia, paga e viaja entre Braga, Barcelos, Guimarães, Famalicão e Viana do Castelo,
+            com autocarro e comboio no mesmo percurso.
+          </p>
+        </div>
+      </section>
+
+      <div className="home-content">
+        <form className="search-card" onSubmit={handleSearch} noValidate>
+          <div className="search-places">
+            <label className="search-field">
+              <span>De onde</span>
+              <input
+                list="pentamove-cities"
+                value={form.origin}
+                onChange={(e) => update('origin', e.target.value)}
+                placeholder="Origem"
+              />
+            </label>
+
+            <button type="button" className="swap-button" onClick={swap} aria-label="Trocar origem e destino">
+              ⇄
+            </button>
+
+            <label className="search-field">
+              <span>Para onde</span>
+              <input
+                list="pentamove-cities"
+                value={form.destination}
+                onChange={(e) => update('destination', e.target.value)}
+                placeholder="Destino"
+              />
+            </label>
+          </div>
+
+          <label className="search-field search-small">
+            <span>Data</span>
+            <input type="date" value={form.date} min={today()} onChange={(e) => update('date', e.target.value)} />
+          </label>
+
+          <label className="search-field search-small">
+            <span>Partida</span>
+            <input type="time" value={form.time} onChange={(e) => update('time', e.target.value)} />
+          </label>
+
+          <button type="submit" className="search-button">
+            Pesquisar viagens
+          </button>
+
+          <datalist id="pentamove-cities">
+            {CITIES.map((city) => (
+              <option key={city} value={city} />
+            ))}
+          </datalist>
+
+          {error && <p className="search-error">{error}</p>}
+        </form>
+
+        {routes && (
+          <section className="results" aria-live="polite">
+            <div className="results-header">
+              <div>
+                <p className="eyebrow">PERCURSOS DISPONÍVEIS</p>
+                <h2>
+                  {form.origin} → {form.destination}
+                </h2>
+              </div>
+              <span className="demo-badge">Dados de demonstração</span>
+            </div>
+
+            <ul className="route-list">
+              {routes.map((route) => (
+                <li key={route.id} className="route-card">
+                  <div className="route-times">
+                    <strong>{route.departure}</strong>
+                    <span className="route-line" aria-hidden="true" />
+                    <strong>{route.arrival}</strong>
+                  </div>
+
+                  <div className="route-info">
+                    <span className="route-tag">{route.tag}</span>
+                    <div className="route-legs">
+                      {route.legs.map((leg, index) => (
+                        <span key={index} className="route-leg">
+                          {index > 0 && <span className="leg-arrow">›</span>}
+                          <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
+                          <span className="leg-label">
+                            {leg.mode} · {leg.label}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                    <span className="route-meta">
+                      {route.duration} ·{' '}
+                      {route.transfers === 0 ? 'direto' : `${route.transfers} transbordo`}
+                    </span>
+                  </div>
+
+                  <div className="route-action">
+                    <strong className="route-price">{formatPrice(route.price)}</strong>
+                    <button type="button" className="choose-button" onClick={() => navigate('/pagamento')}>
+                      Escolher
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="how-it-works">
+          {STEPS.map((step) => (
+            <div key={step.n} className="how-step">
+              <span className="how-number">{step.n}</span>
+              <div>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="operators">
+          <p className="eyebrow">OPERADORES INTEGRADOS</p>
+          <ul className="operator-list">
+            {OPERATORS.map((operator) => (
+              <li key={operator.code} className="operator-item">
+                <span className={`leg-badge ${operator.code.toLowerCase()}`}>{operator.code}</span>
+                <div>
+                  <strong>{operator.name}</strong>
+                  <span>{operator.type}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export default HomePage
