@@ -1,0 +1,396 @@
+/* Página "Os meus bilhetes" */
+
+.tickets-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 8px 0 22px;
+}
+
+.tickets-intro h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+  letter-spacing: -0.5px;
+}
+
+.tickets-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.tickets-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #4a5568;
+  font-weight: 600;
+}
+
+.tab.active {
+  background: var(--navy);
+  color: #fff;
+}
+
+.tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(23, 43, 69, 0.08);
+  font-size: 12px;
+}
+
+.tab.active .tab-count {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.offline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #f5d48a;
+  border-radius: 14px;
+  background: #fff8e6;
+  color: #7a4b00;
+  font-size: 13px;
+}
+
+.offline-banner button {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid #e2b85c;
+  border-radius: 10px;
+  background: #fff;
+  color: #7a4b00;
+  font-weight: 600;
+}
+
+.trip-list {
+  display: grid;
+  gap: 18px;
+}
+
+.tk-trip {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.tk-trip.skeleton {
+  height: 220px;
+  background: linear-gradient(90deg, #eef1f6 25%, #f7f9fc 50%, #eef1f6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.trip-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.trip-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.trip-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.trip-arrow {
+  color: var(--green);
+}
+
+.tk-total {
+  font-family: 'Manrope', sans-serif;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.ticket-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada bilhete parece um talão destacável */
+.tk-ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: stretch;
+  border: 1px solid #dfe5ee;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+
+.tk-ticket.utilizado,
+.tk-ticket.anulado {
+  opacity: 0.7;
+}
+
+.ticket-main {
+  padding: 16px 18px;
+}
+
+.ticket-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ticket-transport {
+  color: #475467;
+  font-size: 13px;
+}
+
+.status-chip {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-chip.valido {
+  background: #e6f4ec;
+  color: #176444;
+}
+
+.status-chip.utilizado {
+  background: #eceff3;
+  color: #475467;
+}
+
+.status-chip.anulado {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.ticket-route {
+  margin: 0 0 4px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ticket-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ticket-divider {
+  width: 0;
+  margin: 12px 0;
+  border-left: 2px dashed #d3dae5;
+}
+
+.ticket-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 0 16px 16px 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ticket-qr svg {
+  padding: 4px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.ticket-qr:hover {
+  background: #eef2f7;
+}
+
+/* Sem bilhetes / erro */
+.tickets-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 24px;
+  border: 1px dashed #c9d1dd;
+  border-radius: 20px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 16px;
+  background: #eef2f7;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.tickets-empty h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.tickets-empty p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.primary-action {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+}
+
+.primary-action:hover {
+  background: var(--green-hover);
+}
+
+/* QR em grande */
+.qr-overlay {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.qr-dialog {
+  width: min(360px, 100%);
+  padding: 22px;
+  border-radius: 22px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+
+.qr-dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.qr-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f4f8;
+  color: var(--navy);
+}
+
+.qr-dialog h2 {
+  margin: 14px 0 4px;
+  font-size: 20px;
+}
+
+.qr-dialog-meta {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.qr-big {
+  display: inline-block;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.qr-ref {
+  margin: 14px 0 6px;
+  color: #475467;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.qr-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .tickets-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tickets-intro h1 {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tk-trip {
+    padding: 16px;
+  }
+
+  .trip-header {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tk-ticket {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-divider {
+    width: auto;
+    margin: 0 14px;
+    border-top: 2px dashed #d3dae5;
+    border-left: 0;
+  }
+
+  .ticket-qr {
+    flex-direction: row;
+    border-radius: 0 0 16px 16px;
+  }
+}

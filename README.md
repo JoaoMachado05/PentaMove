@@ -159,3 +159,30 @@ Para fazer uma página: trabalhar só no ficheiro dela em `src/pages/` (e nos co
 e estilos que criar). Não incluir o `<Header />` na página, porque o layout já o mostra.
 Para criar uma página nova, acrescentar uma linha `<Route ... />` no `App.jsx`.
 
+
+
+\## Aplicação no telemóvel (PWA)
+
+
+
+O site pode ser instalado no telemóvel como uma aplicação e abre mesmo sem rede
+(os bilhetes já vistos continuam disponíveis). Isto só funciona na versão de produção:
+
+
+
+```bash
+
+cd frontend
+
+npm run build
+
+npm run preview -- --host
+
+```
+
+
+
+No telemóvel (ligado à mesma rede Wi-Fi), abrir o endereço "Network" que aparece no terminal
+e escolher "Adicionar ao ecrã principal". Ficheiros: `public/manifest.webmanifest`,
+`public/sw.js` e os ícones em `public/icons/`.
+
