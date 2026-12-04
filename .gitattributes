@@ -1,0 +1,2 @@
+Motor_Rotas_OTP2/data/graph.obj filter=lfs diff=lfs merge=lfs -text
+Motor_Rotas_OTP2/data/noroeste-portugal.osm.pbf filter=lfs diff=lfs merge=lfs -text

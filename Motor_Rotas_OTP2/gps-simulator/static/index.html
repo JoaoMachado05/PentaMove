@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PentaMove · GPS simulado · Multioperador</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {color-scheme:light; --navy:#102b4e; --blue:#205bc2; --muted:#627083; --line:#e1e7ef;--bg:#f5f7fa}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Arial;color:#17293f}
+    header{background:white;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:14px 22px;gap:10px}
+    h1{font-size:20px;margin:0;color:var(--navy);letter-spacing:-.3px} .sub{color:var(--muted);font-size:12px}
+    .tag{display:inline-block;background:#fff0db;color:#8b5300;padding:6px 10px;border:1px solid #f2d8a7;border-radius:999px;font-size:12px;font-weight:750}
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:14px;height:calc(100dvh - 74px);padding:14px}
+    aside{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;overflow:auto}
+    .mapbox{border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;min-height:330px;background:#e5ebee}
+    #map{height:100%;width:100%} h2{font-size:16px;margin:0 0 12px;color:var(--navy)}
+    label{display:block;color:#526278;margin:13px 0 5px;font-size:12px;font-weight:650}
+    input,select{width:100%;padding:10px;border:1px solid #cdd8e5;border-radius:8px;font:inherit;background:white;color:#1c2d43}
+    button{border:0;background:var(--blue);color:white;padding:10px 13px;cursor:pointer;border-radius:8px;font:inherit;font-weight:650}
+    button.secondary{background:#e9eef7;color:#1c365c} button:disabled{opacity:.6;cursor:default}
+    .buttons{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap} .buttons button{flex:1}
+    .stats{border:1px solid var(--line);padding:12px;border-radius:9px;background:#f8fafc;margin:16px 0}
+    .stats strong{font-size:29px;color:var(--navy);display:block;line-height:1.1}
+    .hint{font-size:12px;color:var(--muted);line-height:1.6} .error{color:#a42c2c;font-size:12px;margin-top:8px;min-height:18px}
+    .divider{height:1px;background:var(--line);margin:17px 0}
+    .bus-pin{display:flex;align-items:center;justify-content:center;width:27px;height:27px;background:var(--bus-color,#2064c7);color:#fff;font-size:17px;border:2px solid white;border-radius:50%;box-shadow:0 1px 7px #102b4e55}
+    .selected .bus-pin{outline:3px solid #fbbf24;transform:scale(1.15)} .map-legend{position:absolute;bottom:22px;left:14px;z-index:900;background:#fffffff0;padding:8px 11px;border-radius:9px;box-shadow:0 1px 8px #0002;font-size:12px}
+    .swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
+    .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px} .key{font-size:12px;color:#44648c;padding:8px 11px;background:#edf4ff;border-radius:8px}
+    @media(max-width:750px){header{padding:12px}.layout{height:auto;display:flex;flex-direction:column;padding:8px;gap:8px}aside{order:2} .mapbox{height:56dvh;order:1}h1{font-size:18px}}
+  </style>
+</head>
+<body>
+  <header><div><h1>🚌 PentaMove <span style="font-weight:450">· Monitor de autocarros</span></h1><div class="sub">Braga · Barcelos · Famalicão · Guimarães · Cávado · protótipo</div></div><span class="tag">● GPS SIMULADO</span></header>
+  <main class="layout">
+    <aside>
+      <h2>Controlar simulação</h2>
+      <div class="key">As posições são calculadas a partir de horários GTFS. Não representam GPS real nem atrasos efetivos.</div>
+      <label for="mode">Modo</label>
+      <select id="mode"><option value="demo">Demonstração (hora escolhida)</option><option value="live">Hora atual (Portugal)</option></select>
+      <div id="demoFields">
+        <div class="row2"><div><label for="day">Data</label><input id="day" type="date" value="2026-11-13" /></div><div><label for="hour">Hora</label><input id="hour" type="time" step="60" value="08:30" /></div></div>
+        <label for="speed">Velocidade do relógio</label><select id="speed"><option value="1">1× — tempo normal</option><option value="10" selected>10× — demonstração</option><option value="60">60× — rápida</option></select>
+        <div class="buttons"><button id="apply">Aplicar hora</button><button id="pause" class="secondary">Pausar</button></div>
+      </div>
+      <div class="stats"><span class="sub">Viagens programadas em circulação (filtro atual)</span><strong id="count">—</strong><span id="clock" class="sub">A carregar...</span></div>
+      <label for="operatorFilter">Filtrar por operador</label>
+      <select id="operatorFilter"><option value="">Todos os operadores</option></select>
+      <label for="routeFilter">Filtrar por linha</label><select id="routeFilter"><option value="">Todas as linhas</option></select>
+      <div id="operatorLegend" class="hint" style="margin-top:12px"></div>
+      <div class="buttons"><button id="fit" class="secondary">Enquadrar veículos</button></div>
+      <div class="divider"></div>
+      <h2>Detalhes</h2><div class="hint" id="detail">Clica num autocarro no mapa para ver o operador, a linha, o destino e o percurso previsto.</div>
+      <div class="divider"></div>
+      <div class="hint">API JSON: <a href="/api/vehicles" target="_blank" rel="noreferrer">/api/vehicles</a><br>
+      API GTFS-Realtime: <a href="/gtfs-rt/vehicle-positions.pb" target="_blank" rel="noreferrer">VehiclePositions.pb</a><br>
+      Operadores: <a href="/api/operators" target="_blank" rel="noreferrer">/api/operators</a><br>
+      Estado: <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a><br><br>
+      Os veículos e horários apresentados dependem dos calendários dos GTFS de cada operador. As posições não são GPS real.</div>
+      <div class="error" id="error"></div>
+    </aside>
+    <section class="mapbox"><div id="map"></div><div class="map-legend"><strong>🚌</strong> Posição virtual baseada no horário</div></section>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const E = id => document.getElementById(id);
+    const map = L.map('map').setView([41.55, -8.42], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    const markers = new Map();
+    let catalogs = [], line = null, chosen = null, first = true, loaded = [];
+    let paused = false, anchorMs = Date.now(), simMs = 0, working = false, lastSpeed = 10;
+
+    function readDemo() {
+      const d = E('day').value, t = E('hour').value;
+      if (d && t) { simMs = new Date(`${d}T${t}:00Z`).getTime(); anchorMs = Date.now(); }
+    }
+    function simulatedISO() {
+      return new Date(simMs + (paused ? 0 : (Date.now() - anchorMs) * Number(E('speed').value)))
+        .toISOString().replace('Z', '').slice(0, 19);
+    }
+    function updateUI() {
+      E('demoFields').style.display = E('mode').value === 'demo' ? 'block' : 'none';
+      E('pause').disabled = E('mode').value === 'live';
+    }
+    function clearLine() { if (line) { map.removeLayer(line); line = null; } }
+    function fit() {
+      const pts = [...markers.values()].map(m => m.getLatLng());
+      if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(.15), {maxZoom:14});
+    }
+    function icon(vehicle, selected) {
+      // A cor é definida no catálogo interno do servidor, não pelo GTFS.
+      const clr = /^#[0-9a-fA-F]{6}$/.test(vehicle.color) ? vehicle.color : '#2064c7';
+      return L.divIcon({className: selected ? 'selected' : '',
+        html: `<div class="bus-pin" style="--bus-color:${clr}">🚌</div>`,
+        iconSize:[27,27],iconAnchor:[13,13]});
+    }
+    function tooltipText(v) { return `${v.operator} · Linha ${v.route} · ${v.headsign || 'Destino não indicado'}`; }
+
+    async function loadOperators() {
+      const response = await fetch('/api/operators', {cache:'no-store'});
+      if (!response.ok) throw new Error('Não foi possível obter operadores (HTTP ' + response.status + ')');
+      const info = await response.json();
+      catalogs = info.operators || [];
+      const filter = E('operatorFilter');
+      for (const op of catalogs) {
+        const opt = document.createElement('option');
+        opt.value = op.id; opt.textContent = op.name;
+        filter.add(opt);
+      }
+      fillRoutes();
+      updateLegend();
+      if (info.warnings?.length) E('error').textContent = 'Aviso GTFS: ' + info.warnings.join('; ');
+    }
+    function fillRoutes() {
+      const opId = E('operatorFilter').value;
+      const filter = E('routeFilter'), previous = filter.value;
+      filter.innerHTML = '';
+      const firstOpt = document.createElement('option');
+      firstOpt.value = ''; firstOpt.textContent = 'Todas as linhas';
+      filter.add(firstOpt);
+      const all = catalogs.filter(x => !opId || x.id === opId)
+        .flatMap(x => (x.routes || []).map(r => ({...r, operator:x.name})));
+      all.sort((a,b) => a.short_name.localeCompare(b.short_name, 'pt', {numeric:true}) || a.operator.localeCompare(b.operator));
+      for (const r of all) {
+        const opt = document.createElement('option');
+        opt.value = r.route_key;
+        opt.textContent = (opId ? '' : r.operator + ' · ') + 'Linha ' + r.short_name;
+        if (r.long_name) opt.title = r.long_name;
+        filter.add(opt);
+      }
+      if (all.some(r => r.route_key === previous)) filter.value = previous;
+    }
+    function updateLegend() {
+      const container = E('operatorLegend');
+      container.replaceChildren();
+      const id = E('operatorFilter').value;
+      for (const op of catalogs.filter(o => !id || o.id === id)) {
+        const el = document.createElement('div'); el.style.marginBottom = '3px';
+        const sw = document.createElement('span'); sw.className = 'swatch';
+        sw.style.background = /^#[0-9a-fA-F]{6}$/.test(op.color) ? op.color : '#2064c7';
+        const label = document.createTextNode(op.name);
+        el.append(sw, label); container.append(el);
+      }
+    }
+    async function selectBus(v) {
+      chosen = v.vehicle_id;
+      E('detail').textContent = `${v.operator} · Linha ${v.route} · ${v.headsign || 'Destino não indicado'} · ` +
+        `Viagem ${v.trip_id} · Localização SIMULADA`;
+      for (const [id,m] of markers) m.setIcon(icon(m.vehicleData, id === chosen));
+      clearLine();
+      try {
+        const path = '/api/shape/' + encodeURIComponent(v.operator_id) + '/' + encodeURIComponent(v.trip_id);
+        const r = await fetch(path);
+        if (r.ok) {
+          const shape = await r.json();
+          line = L.polyline(shape.coordinates, {color:v.color,weight:4,opacity:.8}).addTo(map);
+        }
+      } catch(e) { E('error').textContent = 'Não foi possível desenhar o percurso.'; }
+    }
+    function render(items) {
+      loaded = items;
+      const visible = new Set(items.map(v => v.vehicle_id));
+      for (const [id,m] of markers) {
+        if (!visible.has(id)) { map.removeLayer(m); markers.delete(id); }
+      }
+      for (const v of items) {
+        let m = markers.get(v.vehicle_id);
+        if (m) { m.setLatLng([v.lat,v.lon]); if (m.vehicleData.color !== v.color) m.setIcon(icon(v, chosen === v.vehicle_id)); }
+        else {
+          m = L.marker([v.lat,v.lon], {icon:icon(v, chosen === v.vehicle_id)}).addTo(map);
+          markers.set(v.vehicle_id,m);
+        }
+        m.vehicleData = v;
+        // Conteúdo criado por textContent, não injeta HTML vindo do GTFS.
+        const label = document.createElement('span'); label.textContent = tooltipText(v);
+        m.bindTooltip(label);
+        m.off('click'); m.on('click', () => selectBus(v));
+      }
+      E('count').textContent = items.length;
+      if (first && items.length) { fit(); first = false; }
+      if (chosen && !markers.has(chosen)) { chosen = null; clearLine(); E('detail').textContent = 'Seleciona um autocarro no mapa.'; }
+    }
+    async function refresh() {
+      if (working) return;
+      working = true;
+      try {
+        const qs = new URLSearchParams();
+        if (E('mode').value === 'demo') qs.set('at',simulatedISO());
+        if (E('operatorFilter').value) qs.set('operator',E('operatorFilter').value);
+        if (E('routeFilter').value) qs.set('route_key',E('routeFilter').value);
+        const response = await fetch('/api/vehicles?' + qs.toString(), {cache:'no-store'});
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const info = await response.json();
+        E('clock').textContent = 'Hora simulada: ' + info.timestamp.replace('T', ' ').slice(0,19);
+        E('error').textContent = '';
+        render(info.vehicles || []);
+      } catch (e) { E('error').textContent = 'Erro a obter posições: ' + e.message; }
+      finally { working = false; }
+    }
+    E('mode').addEventListener('change', () => { updateUI(); chosen=null; clearLine(); refresh(); });
+    E('apply').addEventListener('click', () => { readDemo(); paused=false; E('pause').textContent='Pausar'; refresh(); });
+    E('pause').addEventListener('click', () => {
+      if (!paused) { simMs+=(Date.now()-anchorMs)*Number(E('speed').value); paused=true; E('pause').textContent='Continuar'; }
+      else { anchorMs=Date.now(); paused=false; E('pause').textContent='Pausar'; }
+      refresh();
+    });
+    E('speed').addEventListener('change', () => {
+      if (!paused) { simMs+=(Date.now()-anchorMs)*lastSpeed; anchorMs=Date.now(); }
+      lastSpeed=Number(E('speed').value);
+    });
+    E('operatorFilter').addEventListener('change', () => { fillRoutes(); updateLegend(); chosen=null; clearLine(); first=true; refresh(); });
+    E('routeFilter').addEventListener('change', () => { chosen=null; clearLine(); first=true; refresh(); });
+    E('fit').addEventListener('click',fit);
+    readDemo(); updateUI();
+    loadOperators().then(refresh).catch(e => E('error').textContent=e.message);
+    setInterval(refresh, 5000);
+    setTimeout(() => map.invalidateSize(), 250);
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "dataImportReport": true,
+  "osm": [
+    {
+      "source": "noroeste-portugal.osm.pbf",
+      "timeZone": "Europe/Lisbon"
+    }
+  ],
+  "transitFeeds": [
+    {
+      "type": "gtfs",
+      "feedId": "TUBA_BCL",
+      "source": "11_gtfs_bcl_v4.4.1_20251120-tuba.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "AVE",
+      "source": "gtfs_ave_2026_AGENCIA_CORRIGIDA_OTP2.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "CAV_L1",
+      "source": "gtfs_cav_9.4.2_20251120_l1.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "CAV_L2",
+      "source": "gtfs_cav_v9.4.1_20251120_l2.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "MOBIAVE",
+      "source": "opengtfs_famalicao_MOBIAVE_GEOMETRIA_CORRIGIDA_2026.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "TUB_BRAGA",
+      "source": "tub_calendarios_2026_CABECALHOS_CORRIGIDOS.zip"
+    },
+    {
+      "type": "gtfs",
+      "feedId": "GUIMABUS",
+      "source": "xi_gmr_gtfs_complete.zip"
+    }
+  ],
+  "transitModelTimeZone": "Europe/Lisbon"
+}

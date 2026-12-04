@@ -1,0 +1,40 @@
+services:
+  # Comando: docker compose --profile build run --rm otp-build
+  otp-build:
+    build: .
+    image: pentagono-otp:2.10.0
+    profiles: ["build"]
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx10g"
+    volumes:
+      - ./data:/var/opentripplanner
+    command: ["--build", "--save", "/var/opentripplanner"]
+
+  # Comando: docker compose up -d otp
+  otp:
+    build: .
+    image: pentagono-otp:2.10.0
+    ports:
+      - "127.0.0.1:8080:8080"  # testes locais; evita expor a API publicamente
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx4g"
+    volumes:
+      - ./data:/var/opentripplanner
+    command: ["--load", "--serve", "/var/opentripplanner"]
+    restart: unless-stopped
+
+  # Simulador de posições baseado no GTFS estático (dados não são GPS reais).
+  gps-simulator:
+    build: ./gps-simulator
+    image: pentamove-gps-simulator:2.0
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      GTFS_DIR: /app/gtfs
+      TZ: Europe/Lisbon
+    volumes:
+      - ./data:/app/gtfs:ro
+      - ./gps-simulator/static:/app/static:ro
+      - ./gps-simulator/app.py:/app/app.py:ro
+      - ./gps-simulator/gtfs_sim.py:/app/gtfs_sim.py:ro
+    restart: unless-stopped

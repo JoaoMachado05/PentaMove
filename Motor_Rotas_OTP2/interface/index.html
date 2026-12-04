@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>OTP2 Lab · Pentágono Urbano</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/tests.css?v=1" />
+  <script defer src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script defer src="/app.js?v=2"></script>
+  <script defer src="/tests.js?v=1"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="brandmark">◎</div><div><div class="brandtitle">OTP2 <b>Lab</b></div><div class="brandsub">Pentágono Urbano · ambiente de testes</div></div></div>
+    <div class="topright">
+      <span id="connection" class="connection pending" role="status"><span class="dot"></span> A verificar OTP2</span>
+      <a href="http://localhost:8080/graphiql" target="_blank" rel="noopener noreferrer" class="toplink">GraphiQL ↗</a>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="tabs" role="tablist" aria-label="Ferramentas de teste">
+        <button type="button" class="tab active" data-tab="viagens">Viagens</button>
+        <button type="button" class="tab" data-tab="paragens">Paragens</button>
+        <button type="button" class="tab" data-tab="linhas">Linhas</button>
+        <button type="button" class="tab" data-tab="testes">Testes</button>
+        <button type="button" class="tab" data-tab="graphql">GraphQL</button>
+      </div>
+      <section class="tabpage active" id="panel-viagens">
+        <div class="section-heading"><h1>Planear uma viagem</h1><p>Escolhe duas cidades, introduz coordenadas ou marca pontos no mapa.</p></div>
+        <div class="formgroup"><label for="originPreset">Origem</label><select id="originPreset" class="field"></select></div>
+        <div class="coordinates"><label>Latitude <input class="field" type="number" step="any" id="originLat" value="41.5518" /></label><label>Longitude <input class="field" type="number" step="any" id="originLon" value="-8.4229" /></label></div>
+        <div class="between-actions"><button type="button" class="textbtn" id="pickOrigin">◎ Marcar origem no mapa</button><button type="button" class="textbtn" id="swapPoints" title="Trocar origem e destino">⇅ Trocar</button></div>
+        <div class="formgroup"><label for="destinationPreset">Destino</label><select id="destinationPreset" class="field"></select></div>
+        <div class="coordinates"><label>Latitude <input class="field" type="number" step="any" id="destLat" value="41.4425" /></label><label>Longitude <input class="field" type="number" step="any" id="destLon" value="-8.2918" /></label></div>
+        <button type="button" class="textbtn" id="pickDestination">◎ Marcar destino no mapa</button>
+        <div class="formline"><label>Data da viagem<input id="travelDate" class="field" type="date" /></label><label>Hora de partida<input id="travelTime" class="field" type="time" value="08:00" /></label></div>
+        <div class="formline"><label>Máximo de resultados<select id="numResults" class="field"><option value="3">3</option><option selected value="5">5</option><option value="10">10</option><option value="15">15</option></select></label><label>Transporte<select id="modeSelect" class="field"><option value="BUS">Autocarro</option><option value="TRANSIT">Autocarro + comboio</option><option value="WALK">Só a pé</option></select></label></div>
+        <label class="checkline"><input type="checkbox" id="allowWalkOnly" /> Incluir também percursos só a pé</label>
+        <div class="hint">Janela de pesquisa: 3 horas a partir da hora selecionada.</div>
+        <button type="button" id="findRoutes" class="primarybtn">Procurar itinerários <span>→</span></button>
+        <div id="tripStatus" class="hint">Sugestão: Braga → Guimarães, segunda-feira de manhã.</div>
+        <div class="results-heading"><h2 id="resultTitle">Itinerários</h2><span id="resultCount" class="count">0</span></div>
+        <div id="itineraryList" class="resultlist"><div class="empty">Os itinerários encontrados serão apresentados aqui. Seleciona um para ver o percurso no mapa.</div></div>
+        <div id="selectedLegs" class="legs-panel" hidden></div>
+      </section>
+      <section class="tabpage" id="panel-paragens">
+        <div class="section-heading"><h1>Explorar paragens</h1><p>Pesquisa por nome ou encontra as paragens próximas de um ponto.</p></div>
+        <div class="formgroup"><label for="stopSearch">Nome da paragem</label><input type="search" id="stopSearch" class="field" placeholder="Ex.: Liberdade, Central, Universidade" /></div>
+        <button type="button" id="searchStopBtn" class="primarybtn">Pesquisar por nome</button>
+        <div class="divider-label">OU</div>
+        <div class="formline"><label>Centro<select id="nearPoint" class="field"><option value="origin">Origem</option><option value="destination">Destino</option></select></label><label>Raio<select id="nearRadius" class="field"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option></select></label></div>
+        <button type="button" id="nearStopsBtn" class="secondarybtn">Procurar paragens próximas</button>
+        <div id="stopStatus" class="hint">Podes usar uma paragem como origem ou destino.</div>
+        <div id="stopList" class="resultlist"></div>
+      </section>
+      <section class="tabpage" id="panel-linhas">
+        <div class="section-heading"><h1>Linhas e operadoras</h1><p>Confirma os feeds importados e filtra as linhas carregadas no OTP2.</p></div>
+        <button type="button" id="loadLines" class="primarybtn">Carregar todas as linhas</button>
+        <div class="formgroup" style="margin-top:14px"><label for="linesFilter">Filtrar linha ou destino</label><input type="search" id="linesFilter" class="field" placeholder="Ex.: 9304, Braga, Barcelos" /></div>
+        <div class="formgroup"><label for="agencyFilter">Operadora</label><select class="field" id="agencyFilter"><option value="">Todas as operadoras</option></select></div>
+        <div id="linesStatus" class="hint">Carrega os dados do servidor para os analisar.</div>
+        <div id="linesSummary" class="summarygrid"></div>
+        <div id="lineDetails" class="line-details" hidden></div>
+        <div id="lineList" class="resultlist"></div>
+      </section>
+      <section class="tabpage" id="panel-testes">
+        <div class="section-heading"><h1>Testes automáticos OTP2</h1><p>Executa uma bateria de consultas ao teu próprio servidor. Sem PowerShell e sem reconstruir o grafo.</p></div>
+        <div class="formgroup"><label for="testScope">Tipo de bateria</label><select id="testScope" class="field">
+          <option value="quick">Rápida — 12 ligações entre cidades</option>
+          <option value="all">Completa — 30 ligações (ambos os sentidos)</option>
+          <option value="day">Dia completo — 90 consultas (08h / 13h / 18h)</option>
+        </select></div>
+        <div class="formline"><label>Data do teste<input type="date" id="testDate" class="field" /></label><label>Hora da viagem<select id="testHour" class="field"><option value="08:00">08:00</option><option value="13:00">13:00</option><option value="18:00">18:00</option></select></label></div>
+        <label class="checkline"><input type="checkbox" id="testLines" checked/> Verificar também as linhas dos sete GTFS</label>
+        <div class="test-buttons"><button type="button" id="startTests" class="primarybtn">Executar testes →</button><button type="button" id="stopTests" class="secondarybtn" disabled>Parar</button></div>
+        <div id="testStatus" class="hint" role="status" aria-live="polite">Pronto. O teste é executado no navegador contra o OTP2 em localhost.</div>
+        <progress id="testProgress" max="100" value="0" class="test-progress"></progress>
+        <div id="testSummary" class="test-summary"><div class="empty">Os resultados e o relatório aparecerão aqui depois do teste.</div></div>
+        <div id="testExports" class="test-exports" hidden><button type="button" class="secondarybtn" id="exportCsv">Descarregar CSV</button><button type="button" class="secondarybtn" id="exportJson">Descarregar JSON</button><button type="button" class="secondarybtn" id="exportHtml">Descarregar HTML</button></div>
+        <div id="testDetails" class="test-details"></div>
+        <p class="test-footnote">«Sem itinerário» não significa necessariamente erro: pode não existir serviço no dia/hora consultados, a ligação pode estar fora da cobertura ou o calendário GTFS pode estar desatualizado. Estes testes não validam GTFS-RT nem horários reais.</p>
+      </section>
+      <section class="tabpage" id="panel-graphql">
+        <div class="section-heading"><h1>Consola GraphQL</h1><p>Consulta diretamente a API GTFS do OTP2. Os erros aparecem tal como o servidor os devolve.</p></div>
+        <div class="formgroup"><label for="sampleQuery">Consulta de exemplo</label><select id="sampleQuery" class="field"><option value="feeds">Feeds disponíveis</option><option value="routes">Linhas e operadoras</option><option value="near">Paragens próximas</option><option value="schema">Informação do esquema</option><option value="plan">Braga → Guimarães</option></select></div>
+        <div class="formgroup"><label for="rawQuery">Consulta GraphQL</label><textarea spellcheck="false" class="codearea" id="rawQuery" rows="13"></textarea></div>
+        <button type="button" id="runQuery" class="primarybtn">Executar consulta <span>→</span></button>
+        <div class="between-actions"><span id="graphqlStatus" class="hint">API: /otp/gtfs/v1</span><button type="button" id="copyJson" class="textbtn">Copiar JSON</button></div>
+        <pre id="graphqlResponse" class="response-output">{}</pre>
+      </section>
+      <footer class="sidebar-footer">Dados estáticos GTFS · Sem informações em tempo real configuradas · Calendários de teste podem ser provisórios.</footer>
+    </aside>
+    <section class="map-container" aria-label="Mapa dos percursos">
+      <div id="map" class="map" role="application" aria-label="Mapa interativo"></div>
+      <div id="mapMessage" class="map-message" hidden></div>
+      <div class="map-actions"><span id="mapMode" class="mapmode">Clica num ponto do mapa para escolher a origem.</span><button id="clearLayers" type="button" title="Limpar percursos e marcadores de paragens" class="mapbtn">Limpar percursos</button></div>
+      <div class="map-legend"><span><i class="legend-origin"></i> Origem</span><span><i class="legend-dest"></i> Destino</span><span><i class="legend-bus"></i> Autocarro</span><span><i class="legend-walk"></i> A pé</span></div>
+    </section>
+  </main>
+</body>
+</html>
