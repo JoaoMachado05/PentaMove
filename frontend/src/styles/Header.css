@@ -36,6 +36,43 @@
   font-weight: 500;
 }
 
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-link {
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: #4a5568;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  background: #f1f4f8;
+  color: var(--navy);
+}
+
+.nav-link.active {
+  background: #e9eef6;
+  color: var(--navy);
+}
+
+.brand,
+.user-link {
+  text-decoration: none;
+}
+
+.user-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+}
+
 .header-right {
   display: flex;
   align-items: center;
@@ -68,6 +105,21 @@
 .user-name {
   font-size: 13px;
   font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    row-gap: 8px;
+  }
+
+  .main-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
 }
 
 @media (max-width: 560px) {

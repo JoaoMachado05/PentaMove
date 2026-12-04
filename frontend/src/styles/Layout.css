@@ -1,0 +1,99 @@
+/* Estrutura comum a todas as páginas (Header + conteúdo + rodapé). */
+.app {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.main-content {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 28px 32px 0;
+}
+
+.page-footer {
+  display: flex;
+  width: min(1180px, 100%);
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 30px auto 0;
+  padding: 22px 32px;
+  border-top: 1px solid #e0e5ed;
+  color: #667085;
+  font-size: 11px;
+}
+
+/* Páginas ainda por fazer */
+.placeholder-card {
+  margin-top: 10px;
+  padding: 32px;
+  border: 1px dashed #c9d1dd;
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.placeholder-card h1 {
+  margin: 6px 0 10px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 30px;
+}
+
+.placeholder-card p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.placeholder-card ul {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--text);
+  line-height: 1.8;
+}
+
+.placeholder-link {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 11px 18px;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.placeholder-link:hover {
+  background: var(--green-hover);
+}
+
+@media (max-width: 900px) {
+  .main-content {
+    padding: 25px 22px 0;
+  }
+
+  .page-footer {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .main-content {
+    padding: 20px 14px 0;
+  }
+
+  .page-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 14px;
+  }
+
+  .placeholder-card {
+    padding: 22px;
+  }
+}

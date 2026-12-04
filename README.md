@@ -137,4 +137,25 @@ chmod +x mvnw
 \- Usar commits pequenos e descritivos.
 
 
+\## Frontend: páginas e rotas
+
+
+
+As rotas estão em `frontend/src/App.jsx`. Todas as páginas usam o mesmo layout
+(`src/layouts/AppLayout.jsx`), que já mostra o Header e o rodapé.
+
+
+
+| Endereço | Página | Estado |
+|---|---|---|
+| `/` | `HomePage.jsx` – pesquisa de viagens | por fazer |
+| `/pagamento` | `CheckoutPage.jsx` – pagamento | feito |
+| `/bilhetes` | `TicketsPage.jsx` – bilhetes e viagens | por fazer |
+| `/perfil` | `ProfilePage.jsx` – conta e perfil | por fazer |
+
+
+
+Para fazer uma página: trabalhar só no ficheiro dela em `src/pages/` (e nos componentes
+e estilos que criar). Não incluir o `<Header />` na página, porque o layout já o mostra.
+Para criar uma página nova, acrescentar uma linha `<Route ... />` no `App.jsx`.
 
