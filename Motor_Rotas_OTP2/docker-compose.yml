@@ -15,7 +15,7 @@ services:
     build: .
     image: pentagono-otp:2.10.0
     ports:
-      - "127.0.0.1:8080:8080"  # testes locais; evita expor a API publicamente
+      - "127.0.0.1:18080:8080"  # testes locais; evita expor a API publicamente
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx4g"
     volumes:
@@ -28,7 +28,7 @@ services:
     build: ./gps-simulator
     image: pentamove-gps-simulator:2.0
     ports:
-      - "127.0.0.1:8001:8000"
+      - "127.0.0.1:18081:8000"
     environment:
       GTFS_DIR: /app/gtfs
       TZ: Europe/Lisbon

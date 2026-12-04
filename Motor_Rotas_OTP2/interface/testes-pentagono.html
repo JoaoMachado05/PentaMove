@@ -20,7 +20,7 @@
 <div class="notice"><strong>Viana do Castelo: cobertura parcial.</strong> Não há GTFS da rede urbana local neste projeto. Podem existir itinerários regionais para Viana, mas a ausência de resultados não prova um erro do OTP2.</div>
 <div class="options" style="margin-top:16px">
  <div class="opt"><label for="date">Data de teste</label><input type="date" id="date" value="2026-11-02"></div>
- <div class="opt" style="flex:1;min-width:250px"><label for="api">API GraphQL (automática, ou personalizar)</label><input id="api" type="text" style="width:100%" placeholder="Detetar automaticamente no localhost:3000" autocomplete="off"></div>
+ <div class="opt" style="flex:1;min-width:250px"><label for="api">API GraphQL (automática, ou personalizar)</label><input id="api" type="text" style="width:100%" placeholder="Detetar automaticamente no localhost:18300" autocomplete="off"></div>
  <button class="primary" id="run">▶ Executar 60 testes</button>
  <button id="stop" disabled>Parar</button>
 </div>
@@ -51,7 +51,7 @@ const PLACES = [
   {id:'VCT',name:'Viana do Castelo',lat:41.6932,lon:-8.8329}
 ];
 const HOURS=['08:00','13:00','18:00'];
-const API_PATHS=['/otp/gtfs/v1','/api/graphql','/api/otp/gtfs/v1','/graphql','http://localhost:8080/otp/gtfs/v1'];
+const API_PATHS=['/otp/gtfs/v1','/api/graphql','/api/otp/gtfs/v1','/graphql','http://localhost:18080/otp/gtfs/v1'];
 const $ = id => document.getElementById(id);
 let results=[], requestedStop=false, running=false, successfulEndpoint='';
 const escapeHtml = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
