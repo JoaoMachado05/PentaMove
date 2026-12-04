@@ -64,6 +64,13 @@ public class Ticket {
     @Column(name = "used_at")
     private Instant usedAt;
 
+    /**
+     * O passageiro limpou o histórico: o título deixa de aparecer na app, mas o registo fica guardado
+     * (é preciso para a repartição de receitas por operador e para auditoria).
+     */
+    @Column(name = "hidden", nullable = false)
+    private boolean hidden = false;
+
     protected Ticket() {
     }
 
@@ -104,6 +111,14 @@ public class Ticket {
         this.status = TicketStatus.ANULADO;
     }
 
+    /** Esconde o título do histórico do passageiro. Um título ainda válido não pode ser escondido. */
+    public void hideFromHistory() {
+        if (status == TicketStatus.VALIDO) {
+            throw new IllegalStateException("Um bilhete por usar não pode ser removido do histórico.");
+        }
+        this.hidden = true;
+    }
+
     public String getId() { return id; }
     public Payment getPayment() { return payment; }
     public ReservationSegment getSegment() { return segment; }
@@ -116,4 +131,5 @@ public class Ticket {
     public TicketStatus getStatus() { return status; }
     public Instant getIssuedAt() { return issuedAt; }
     public Instant getUsedAt() { return usedAt; }
+    public boolean isHidden() { return hidden; }
 }

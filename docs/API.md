@@ -81,6 +81,7 @@ Título emitido:
 |---|---|---|
 | GET | `/tickets?passengerId={id}` | Bilhetes de um passageiro, os mais recentes primeiro |
 | GET | `/tickets/{ticketId}` | Um bilhete |
+| DELETE | `/tickets/history?passengerId={id}` | Limpar histórico: os bilhetes `UTILIZADO` e `ANULADO` deixam de aparecer na lista (ficam guardados na base de dados, coluna `hidden`). Devolve `{"removed": n}` |
 | POST | `/tickets/{ticketId}/validate` | Simula o validador a bordo (Cenário 2): o bilhete passa a `UTILIZADO`. Se já estiver utilizado ou anulado → 409 com a mensagem do motivo |
 | POST | `/reservations/{id}/cancel` | Cancela uma viagem paga: reserva `CANCELADA`, bilhetes `ANULADO`, valor devolvido (simulado). Se algum bilhete já foi utilizado → 409 |
 

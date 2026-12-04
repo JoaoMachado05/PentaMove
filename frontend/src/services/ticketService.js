@@ -47,3 +47,8 @@ export function validateTicket(ticketId) {
 export function cancelTrip(reservationId) {
   return requestApi(`/reservations/${reservationId}/cancel`, { method: 'POST' })
 }
+
+/** Limpa o histórico: os bilhetes usados e anulados deixam de aparecer (o registo fica no servidor). */
+export function clearHistory() {
+  return requestApi(`/tickets/history?passengerId=${CURRENT_PASSENGER_ID}`, { method: 'DELETE' })
+}

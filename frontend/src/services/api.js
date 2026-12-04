@@ -6,13 +6,19 @@ export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/ap
 export const CURRENT_PASSENGER_ID = 1
 
 export async function requestApi(path, options = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-  })
+  let response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    })
+  } catch {
+    // O browser não chegou ao servidor (backend parado ou sem rede).
+    throw new Error('Sem ligação ao servidor. Confirma que o backend está a correr.')
+  }
 
   const data = await response.json().catch(() => null)
 

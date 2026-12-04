@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
-import { cancelTrip, getMyTickets, validateTicket } from '../services/ticketService'
+import { cancelTrip, clearHistory, getMyTickets, validateTicket } from '../services/ticketService'
 import '../styles/TicketsPage.css'
 
 /**
@@ -77,6 +77,7 @@ function TicketsPage() {
   const [validation, setValidation] = useState({ busy: false, error: '', done: false })
   const [cancelling, setCancelling] = useState({ reservationId: null, busy: false, error: '' })
   const [notice, setNotice] = useState('')
+  const [clearing, setClearing] = useState({ confirm: false, busy: false, error: '' })
 
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -135,6 +136,19 @@ function TicketsPage() {
     }
   }
 
+  /** Limpar o histórico: os bilhetes usados e anulados deixam de aparecer aqui. */
+  async function handleClearHistory() {
+    setClearing({ confirm: true, busy: true, error: '' })
+    try {
+      await clearHistory()
+      setClearing({ confirm: false, busy: false, error: '' })
+      setNotice('Histórico limpo.')
+      reload()
+    } catch (error) {
+      setClearing({ confirm: true, busy: false, error: error.message })
+    }
+  }
+
   useEffect(() => {
     if (!openTicket) return undefined
     const onKey = (event) => event.key === 'Escape' && closeQr()
@@ -145,6 +159,15 @@ function TicketsPage() {
   const validTickets = useMemo(() => state.tickets.filter((t) => t.status === 'VALIDO'), [state.tickets])
   const historyTickets = useMemo(() => state.tickets.filter((t) => t.status !== 'VALIDO'), [state.tickets])
   const trips = groupByReservation(tab === 'valid' ? validTickets : historyTickets)
+
+  // Viagens canceladas (uma por reserva) e o total devolvido, para o resumo do Histórico.
+  const refunds = useMemo(() => {
+    const cancelled = new Map()
+    for (const ticket of state.tickets) {
+      if (ticket.reservationStatus === 'CANCELADA') cancelled.set(ticket.reservationId, Number(ticket.reservationTotal))
+    }
+    return { count: cancelled.size, total: [...cancelled.values()].reduce((sum, value) => sum + value, 0) }
+  }, [state.tickets])
   if (tab === 'valid') {
     // Por usar: a próxima viagem primeiro.
     trips.sort((a, b) => (a.departureAt ?? '9999').localeCompare(b.departureAt ?? '9999'))
@@ -246,6 +269,49 @@ function TicketsPage() {
         </div>
       )}
 
+      {!state.loading && !state.error && tab === 'history' && historyTickets.length > 0 && (
+        <div className="history-bar">
+          {refunds.count > 0 ? (
+            <div className="refund-summary">
+              <span className="refund-label">Total devolvido</span>
+              <strong>{formatPrice(refunds.total)}</strong>
+              <span className="refund-count">
+                {refunds.count} {refunds.count === 1 ? 'viagem cancelada' : 'viagens canceladas'} · devolução simulada
+              </span>
+            </div>
+          ) : (
+            <span className="refund-count">Viagens feitas e canceladas.</span>
+          )}
+
+          {clearing.confirm ? (
+            <div className="clear-confirm">
+              <span>Os bilhetes usados e anulados deixam de aparecer aqui. Limpar?</span>
+              <button
+                type="button"
+                className="ghost-action"
+                disabled={clearing.busy}
+                onClick={() => setClearing({ confirm: false, busy: false, error: '' })}
+              >
+                Não
+              </button>
+              <button type="button" className="danger-action" disabled={clearing.busy} onClick={handleClearHistory}>
+                {clearing.busy ? 'A limpar…' : 'Sim, limpar'}
+              </button>
+              {clearing.error && <p className="tk-error">{clearing.error}</p>}
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="ghost-action"
+              disabled={state.offline}
+              onClick={() => setClearing({ confirm: true, busy: false, error: '' })}
+            >
+              Limpar histórico
+            </button>
+          )}
+        </div>
+      )}
+
       {!state.loading && !state.error && trips.length > 0 && (
         <div className="trip-list">
           {trips.map((trip) => (
@@ -264,7 +330,10 @@ function TicketsPage() {
                     {trip.tickets.length} {trip.tickets.length === 1 ? 'bilhete' : 'bilhetes'}
                   </p>
                 </div>
-                <strong className="tk-total">{formatPrice(trip.total)}</strong>
+                <div className="tk-amount">
+                  <strong className="tk-total">{formatPrice(trip.total)}</strong>
+                  {trip.status === 'CANCELADA' && <span className="tk-refunded">devolvidos</span>}
+                </div>
               </header>
 
               <ol className="ticket-list">

@@ -518,3 +518,67 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Barra do Histórico: total devolvido e limpar histórico */
+.history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.refund-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.refund-label {
+  color: #475467;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.refund-summary strong {
+  font-family: 'Manrope', sans-serif;
+  font-size: 22px;
+  color: var(--green);
+}
+
+.refund-count {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.clear-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.clear-confirm .tk-error {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.tk-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.tk-refunded {
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}

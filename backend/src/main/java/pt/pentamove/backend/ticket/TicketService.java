@@ -32,7 +32,7 @@ public class TicketService {
         if (passengerId == null) {
             throw new IllegalArgumentException("O passageiro é obrigatório.");
         }
-        return tickets.findByPaymentReservationPassengerIdOrderByIssuedAtDescSegmentSeqAsc(passengerId).stream()
+        return tickets.findByPaymentReservationPassengerIdAndHiddenFalseOrderByIssuedAtDescSegmentSeqAsc(passengerId).stream()
                 .map(PassengerTicket::from)
                 .toList();
     }
@@ -75,6 +75,21 @@ public class TicketService {
                 reservation.getCurrency(),
                 reservationTickets.stream().map(PassengerTicket::from).toList()
         );
+    }
+
+    /**
+     * Limpar o histórico: os bilhetes utilizados e anulados deixam de aparecer na app.
+     * Não se apagam da base de dados (receitas dos operadores e auditoria). Devolve quantos foram escondidos.
+     */
+    @Transactional
+    public int clearHistory(Long passengerId) {
+        if (passengerId == null) {
+            throw new IllegalArgumentException("O passageiro é obrigatório.");
+        }
+        List<Ticket> history = tickets.findByPaymentReservationPassengerIdAndHiddenFalseAndStatusIn(
+                passengerId, List.of(TicketStatus.UTILIZADO, TicketStatus.ANULADO));
+        history.forEach(Ticket::hideFromHistory);
+        return history.size();
     }
 
     private Ticket findTicket(String ticketId) {
