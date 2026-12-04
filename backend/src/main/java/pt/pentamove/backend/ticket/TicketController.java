@@ -2,6 +2,7 @@ package pt.pentamove.backend.ticket;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,5 +29,11 @@ public class TicketController {
     @GetMapping("/{ticketId}")
     public PassengerTicket getTicket(@PathVariable String ticketId) {
         return ticketService.getTicket(ticketId);
+    }
+
+    /** Simula o validador a bordo (Cenário 2): marca o bilhete como utilizado. */
+    @PostMapping("/{ticketId}/validate")
+    public PassengerTicket validateTicket(@PathVariable String ticketId) {
+        return ticketService.validateTicket(ticketId);
     }
 }

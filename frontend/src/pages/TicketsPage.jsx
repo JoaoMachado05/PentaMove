@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
-import { getMyTickets } from '../services/ticketService'
+import { cancelTrip, getMyTickets, validateTicket } from '../services/ticketService'
 import '../styles/TicketsPage.css'
 
 /**
@@ -42,6 +42,7 @@ function groupByReservation(tickets) {
         origin: ticket.reservationOrigin,
         destination: ticket.reservationDestination,
         total: ticket.reservationTotal,
+        status: ticket.reservationStatus,
         issuedAt: ticket.issuedAt,
         tickets: [],
       })
@@ -54,10 +55,26 @@ function groupByReservation(tickets) {
   return [...groups.values()]
 }
 
+/**
+ * Etiqueta da viagem no histórico: cancelada ou concluída.
+ * Vê todos os bilhetes da reserva (não só os do separador), para uma viagem a meio não aparecer como concluída.
+ */
+function tripLabel(trip, allTickets) {
+  if (trip.status === 'CANCELADA') return { text: 'Viagem cancelada', className: 'anulado' }
+  const reservationTickets = allTickets.filter((ticket) => ticket.reservationId === trip.reservationId)
+  if (reservationTickets.every((ticket) => ticket.status === 'UTILIZADO')) {
+    return { text: 'Viagem concluída', className: 'utilizado' }
+  }
+  return null
+}
+
 function TicketsPage() {
   const [state, setState] = useState({ loading: true, error: '', tickets: [], offline: false, savedAt: null })
   const [tab, setTab] = useState('valid')
   const [openTicket, setOpenTicket] = useState(null)
+  const [validation, setValidation] = useState({ busy: false, error: '', done: false })
+  const [cancelling, setCancelling] = useState({ reservationId: null, busy: false, error: '' })
+  const [notice, setNotice] = useState('')
 
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -79,16 +96,59 @@ function TicketsPage() {
     setReloadKey((key) => key + 1)
   }
 
+  function openQr(ticket) {
+    setValidation({ busy: false, error: '', done: false })
+    setOpenTicket(ticket)
+  }
+
+  function closeQr() {
+    setOpenTicket(null)
+    if (validation.done) reload()
+  }
+
+  /** Cenário 2: o validador lê o QR code e o bilhete passa a "Utilizado". */
+  async function handleValidate() {
+    setValidation({ busy: true, error: '', done: false })
+    try {
+      const updated = await validateTicket(openTicket.ticketId)
+      setOpenTicket(updated)
+      setValidation({ busy: false, error: '', done: true })
+    } catch (error) {
+      setValidation({ busy: false, error: error.message, done: false })
+    }
+  }
+
+  /** Cancelar a viagem: anula os bilhetes e devolve o valor (simulado). */
+  async function handleCancel(reservationId) {
+    setCancelling({ reservationId, busy: true, error: '' })
+    try {
+      const result = await cancelTrip(reservationId)
+      setCancelling({ reservationId: null, busy: false, error: '' })
+      setNotice(
+        `Viagem cancelada. Os bilhetes foram anulados e ${formatPrice(result.refundedAmount)} foram devolvidos (simulação).`,
+      )
+      reload()
+    } catch (error) {
+      setCancelling({ reservationId, busy: false, error: error.message })
+    }
+  }
+
   useEffect(() => {
     if (!openTicket) return undefined
-    const onKey = (event) => event.key === 'Escape' && setOpenTicket(null)
+    const onKey = (event) => event.key === 'Escape' && closeQr()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openTicket])
+  })
 
   const validTickets = useMemo(() => state.tickets.filter((t) => t.status === 'VALIDO'), [state.tickets])
   const historyTickets = useMemo(() => state.tickets.filter((t) => t.status !== 'VALIDO'), [state.tickets])
   const trips = groupByReservation(tab === 'valid' ? validTickets : historyTickets)
+
+  /** Só se pode cancelar uma viagem paga em que nenhum bilhete foi usado. */
+  function canCancel(reservationId) {
+    const all = state.tickets.filter((t) => t.reservationId === reservationId)
+    return all.length > 0 && all[0].reservationStatus === 'PAGA' && all.every((t) => t.status === 'VALIDO')
+  }
 
   return (
     <div className="main-content tickets-page">
@@ -122,6 +182,15 @@ function TicketsPage() {
           </button>
         </div>
       </section>
+
+      {notice && (
+        <div className="tk-notice" role="status">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">
+            ✕
+          </button>
+        </div>
+      )}
 
       {state.offline && (
         <div className="offline-banner" role="status">
@@ -177,6 +246,9 @@ function TicketsPage() {
             <article key={trip.reservationId} className="tk-trip">
               <header className="trip-header">
                 <div>
+                  {tab === 'history' && tripLabel(trip, state.tickets) && (
+                    <span className={`status-chip trip-chip ${tripLabel(trip, state.tickets).className}`}>{tripLabel(trip, state.tickets).text}</span>
+                  )}
                   <h2>
                     {trip.origin} <span className="trip-arrow">→</span> {trip.destination}
                   </h2>
@@ -207,6 +279,7 @@ function TicketsPage() {
                       </p>
                       <p className="ticket-meta">
                         {ticket.operatorName} · {formatPrice(ticket.amount)}
+                        {ticket.usedAt ? ` · validado a ${formatDateTime(ticket.usedAt)}` : ''}
                       </p>
                     </div>
 
@@ -215,7 +288,7 @@ function TicketsPage() {
                     <button
                       type="button"
                       className="ticket-qr"
-                      onClick={() => setOpenTicket(ticket)}
+                      onClick={() => openQr(ticket)}
                       aria-label={`Mostrar o QR code do bilhete ${ticket.operator}`}
                     >
                       <QRCodeSVG value={ticket.qrCode} size={76} />
@@ -224,13 +297,53 @@ function TicketsPage() {
                   </li>
                 ))}
               </ol>
+
+              {tab === 'valid' && canCancel(trip.reservationId) && (
+                <footer className="trip-actions">
+                  {cancelling.reservationId === trip.reservationId ? (
+                    <div className="cancel-confirm">
+                      <p>
+                        Cancelar esta viagem? Os bilhetes vão ser anulados e recebes {formatPrice(trip.total)} de volta.
+                      </p>
+                      {cancelling.error && <p className="tk-error">{cancelling.error}</p>}
+                      <div className="cancel-buttons">
+                        <button
+                          type="button"
+                          className="ghost-action"
+                          disabled={cancelling.busy}
+                          onClick={() => setCancelling({ reservationId: null, busy: false, error: '' })}
+                        >
+                          Não
+                        </button>
+                        <button
+                          type="button"
+                          className="danger-action"
+                          disabled={cancelling.busy}
+                          onClick={() => handleCancel(trip.reservationId)}
+                        >
+                          {cancelling.busy ? 'A cancelar…' : 'Sim, cancelar viagem'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ghost-action"
+                      disabled={state.offline}
+                      onClick={() => setCancelling({ reservationId: trip.reservationId, busy: false, error: '' })}
+                    >
+                      Cancelar viagem
+                    </button>
+                  )}
+                </footer>
+              )}
             </article>
           ))}
         </div>
       )}
 
       {openTicket && (
-        <div className="qr-overlay" onClick={() => setOpenTicket(null)}>
+        <div className="qr-overlay" onClick={closeQr}>
           <div
             className="qr-dialog"
             role="dialog"
@@ -240,7 +353,7 @@ function TicketsPage() {
           >
             <div className="qr-dialog-top">
               <span className={`leg-badge ${openTicket.operator.toLowerCase()}`}>{openTicket.operator}</span>
-              <button type="button" className="qr-close" onClick={() => setOpenTicket(null)} aria-label="Fechar">
+              <button type="button" className="qr-close" onClick={closeQr} aria-label="Fechar">
                 ✕
               </button>
             </div>
@@ -253,6 +366,24 @@ function TicketsPage() {
             </div>
             <p className="qr-ref">Ref. {openTicket.ticketId}</p>
             <p className="qr-hint">Aproxima o ecrã do validador. Bilhete de demonstração, não válido para viajar.</p>
+
+            {validation.done ? (
+              <p className="validation-ok" role="status">
+                ✓ Entrada autorizada. O bilhete passou a "Utilizado".
+              </p>
+            ) : (
+              openTicket.status === 'VALIDO' && (
+                <button
+                  type="button"
+                  className="validate-action"
+                  disabled={validation.busy || state.offline}
+                  onClick={handleValidate}
+                >
+                  {validation.busy ? 'A validar…' : 'Simular validação no autocarro'}
+                </button>
+              )
+            )}
+            {validation.error && <p className="tk-error">{validation.error}</p>}
           </div>
         </div>
       )}

@@ -61,6 +61,8 @@ Título emitido:
 |---|---|---|
 | GET | `/tickets?passengerId={id}` | Bilhetes de um passageiro, os mais recentes primeiro |
 | GET | `/tickets/{ticketId}` | Um bilhete |
+| POST | `/tickets/{ticketId}/validate` | Simula o validador a bordo (Cenário 2): o bilhete passa a `UTILIZADO`. Se já estiver utilizado ou anulado → 409 com a mensagem do motivo |
+| POST | `/reservations/{id}/cancel` | Cancela uma viagem paga: reserva `CANCELADA`, bilhetes `ANULADO`, valor devolvido (simulado). Se algum bilhete já foi utilizado → 409 |
 
 Cada bilhete vem com os dados da reserva a que pertence, para a página os agrupar por viagem:
 
@@ -69,7 +71,15 @@ Cada bilhete vem com os dados da reserva a que pertence, para a página os agrup
   "reservationDestination": "Viana do Castelo", "reservationStatus": "PAGA", "reservationTotal": 4.85,
   "seq": 2, "operator": "CP", "operatorName": "CP – Comboios de Portugal", "transport": "COMBOIO",
   "origin": "Braga", "destination": "Viana do Castelo", "amount": 3.10, "currency": "EUR",
-  "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO", "issuedAt": "2026-12-03T18:57:00Z" }
+  "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO", "issuedAt": "2026-12-03T18:57:00Z", "usedAt": null }
+```
+
+Estados de um bilhete: `VALIDO` → `UTILIZADO` (validado) ou `VALIDO` → `ANULADO` (viagem cancelada).
+
+Resposta de `POST /reservations/{id}/cancel`:
+
+```json
+{ "reservationId": 1, "reservationStatus": "CANCELADA", "refundedAmount": 4.85, "currency": "EUR", "tickets": [ … ] }
 ```
 
 ## Dados de demonstração

@@ -2,10 +2,13 @@ package pt.pentamove.backend.reservation;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pt.pentamove.backend.reservation.ReservationDtos.ReservationResponse;
+import pt.pentamove.backend.ticket.TicketDtos.CancellationResponse;
+import pt.pentamove.backend.ticket.TicketService;
 
 import java.util.List;
 
@@ -14,9 +17,11 @@ import java.util.List;
 public class ReservationController {
 
     private final ReservationService reservationService;
+    private final TicketService ticketService;
 
-    public ReservationController(ReservationService reservationService) {
+    public ReservationController(ReservationService reservationService, TicketService ticketService) {
         this.reservationService = reservationService;
+        this.ticketService = ticketService;
     }
 
     @GetMapping("/{id}")
@@ -28,5 +33,11 @@ public class ReservationController {
     @GetMapping
     public List<ReservationResponse> getPassengerReservations(@RequestParam Long passengerId) {
         return reservationService.getPassengerReservations(passengerId);
+    }
+
+    /** Cancela uma viagem paga: anula os bilhetes e devolve o valor (simulado). */
+    @PostMapping("/{id}/cancel")
+    public CancellationResponse cancelReservation(@PathVariable Long id) {
+        return ticketService.cancelReservation(id);
     }
 }

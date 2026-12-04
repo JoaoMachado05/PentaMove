@@ -394,3 +394,120 @@
     border-radius: 0 0 16px 16px;
   }
 }
+
+/* Aviso depois de cancelar */
+.tk-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border: 1px solid #b7e1c8;
+  border-radius: 14px;
+  background: #eefaf3;
+  color: #176444;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tk-notice button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* Etiqueta da viagem no histórico */
+.trip-chip {
+  display: inline-block;
+  margin: 0 0 8px;
+}
+
+/* Cancelar viagem */
+.trip-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.cancel-confirm {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid #f3c7c3;
+  border-radius: 14px;
+  background: #fff6f5;
+}
+
+.cancel-confirm p {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.cancel-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ghost-action,
+.danger-action {
+  padding: 9px 16px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+.ghost-action {
+  border: 1px solid var(--border);
+  background: #fff;
+  color: #475467;
+}
+
+.ghost-action:hover:not(:disabled) {
+  border-color: #c9d1dd;
+  color: var(--navy);
+}
+
+.danger-action {
+  border: 0;
+  background: #b42318;
+  color: #fff;
+}
+
+.danger-action:hover:not(:disabled) {
+  background: #912018;
+}
+
+.ghost-action:disabled,
+.danger-action:disabled,
+.validate-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.tk-error {
+  margin: 10px 0 0;
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Validação simulada no QR em grande */
+.validate-action {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+
+.validation-ok {
+  margin: 16px 0 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #e6f4ec;
+  color: #176444;
+  font-weight: 700;
+}

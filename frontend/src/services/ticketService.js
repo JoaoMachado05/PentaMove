@@ -37,3 +37,13 @@ function readCache() {
     return null
   }
 }
+
+/** Simula o validador a bordo (Cenário 2): o bilhete passa a "Utilizado". */
+export function validateTicket(ticketId) {
+  return requestApi(`/tickets/${ticketId}/validate`, { method: 'POST' })
+}
+
+/** Cancela uma viagem paga: os bilhetes passam a "Anulado" e o valor é devolvido (simulado). */
+export function cancelTrip(reservationId) {
+  return requestApi(`/reservations/${reservationId}/cancel`, { method: 'POST' })
+}

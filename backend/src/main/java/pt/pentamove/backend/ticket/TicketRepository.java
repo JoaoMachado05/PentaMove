@@ -9,4 +9,7 @@ public interface TicketRepository extends JpaRepository<Ticket, String> {
 
     /** Todos os bilhetes de um passageiro, os mais recentes primeiro. */
     List<Ticket> findByPaymentReservationPassengerIdOrderByIssuedAtDescSegmentSeqAsc(Long passengerId);
+
+    /** Bilhetes de uma reserva (de todos os pagamentos dessa reserva). */
+    List<Ticket> findByPaymentReservationIdOrderBySegmentSeqAsc(Long reservationId);
 }
