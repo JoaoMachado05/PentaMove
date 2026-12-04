@@ -1,21 +1,35 @@
-# Motor de Rotas + Simulador posição de autocarros
+# Motor de Rotas e Simulador de Posição dos Autocarros
 
 ## 1. Pré-requisitos
 
 - Git LFS
 - Docker Desktop
 
-## 2. Instalar Git LFS
+## 2. Atualização do repositório e configuração do Git LFS
 
-Executa na raiz do projeto via Powershell:
+Na raiz do repositório, abre o PowerShell e verifica se existem alterações locais pendentes:
 
+```powershell
 git status
+```
+
+Se existirem alterações pendentes, faz commit na branch atual antes de mudar de branch.
+
+Muda para a branch `main` e confirma que estás na branch correta (o resultado do segundo comando deve ser `main`):
+
+```powershell
 git switch main
 git branch --show-current
+```
+
+Atualiza a `main` e configura o Git LFS:
+
+```powershell
 git pull --ff-only origin main
 git lfs install
 git lfs pull
 git lfs ls-files
+```
 
 Os GTFS já estão no repositório. O `git lfs pull` descarrega o grafo (`graph.obj`) e o mapa (`noroeste-portugal.osm.pbf`). Não é necessário reconstruir o grafo nem configurar git lfs track.
 
