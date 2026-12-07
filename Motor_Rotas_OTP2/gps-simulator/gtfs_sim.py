@@ -54,6 +54,8 @@ def nice_color(raw, fallback):
 
 
 class Simulation:
+    allow_missing_shapes = False
+
     def __init__(self, path, operator_id, operator_label, color):
         self.path = Path(path)
         self.operator_id = operator_id
@@ -66,6 +68,8 @@ class Simulation:
         with ZipFile(self.path) as z:
             names = set(z.namelist())
             required = {"agency.txt", "routes.txt", "trips.txt", "stop_times.txt", "stops.txt", "shapes.txt"}
+            if self.allow_missing_shapes:
+                required.remove("shapes.txt")
             missing = required - names
             if missing:
                 raise ValueError(f"GTFS incompleto ({self.path.name}): {', '.join(sorted(missing))}")
@@ -327,3 +331,57 @@ class Simulation:
             return None
         coords, _, _ = self.shapes[trip["shape_id"]]
         return [[round(coords[i], 6), round(coords[i + 1], 6)] for i in range(0, len(coords), 2)]
+
+
+class RailSimulation(Simulation):
+    """CP: quando não há shapes, aproxima o percurso pelas estações do horário.
+
+    A geometria é exclusivamente interna; os IDs de viagens e linhas do GTFS
+    mantêm-se. A velocidade é uma estimativa em linha reta, não velocidade real.
+    """
+    allow_missing_shapes = True
+
+    def __init__(self, path, operator_id, operator_label, color):
+        super().__init__(path, operator_id, operator_label, color)
+        self.approximate_trips = set()
+        by_stops = {}
+        for tid, timetable in self.times.items():
+            trip = self.trips[tid]
+            if trip.get("shape_id") in self.shapes:
+                continue
+            stop_ids = tuple(record[3] for record in timetable)
+            if stop_ids not in by_stops:
+                sid = f"__cp_estimated_{len(by_stops)}"
+                while sid in self.shapes:
+                    sid += "_"
+                self.shapes[sid] = self._make_shape([
+                    (i, *self.stops[stop_id], "")
+                    for i, stop_id in enumerate(stop_ids)
+                ])
+                by_stops[stop_ids] = sid
+            trip["shape_id"] = by_stops[stop_ids]
+            self.approximate_trips.add(tid)
+
+    @lru_cache(maxsize=15000)
+    def stop_progress(self, tid):
+        if tid in self.approximate_trips:
+            # Cada vértice corresponde exatamente à estação nessa sequência.
+            return self.shapes[self.trips[tid]["shape_id"]][1]
+        return super().stop_progress(tid)
+
+    def point(self, tid, offset):
+        # Durante a paragem (incluindo o instante da chegada), a velocidade é zero.
+        if tid in self.approximate_trips:
+            for _, arrival, departure, stop_id, _ in self.times[tid]:
+                if arrival <= offset < departure:
+                    lat, lon = self.stops[stop_id]
+                    _, _, bearing, _ = super().point(tid, offset)
+                    return lat, lon, bearing, 0.0
+        return super().point(tid, offset)
+
+    def vehicles(self, instant, route_id=None):
+        result = super().vehicles(instant, route_id=route_id)
+        for vehicle in result:
+            vehicle["vehicle_type"] = "train"
+            vehicle["geometry_approximate"] = vehicle["trip_id"] in self.approximate_trips
+        return result
