@@ -208,50 +208,64 @@ class Simulation:
                     progress.append(distances[j] + f * (distances[j + 1] - distances[j]))
                 return progress
 
-        # Fallback rápido para GTFS sem distâncias nas paragens, ou distâncias
-        # inconsistentes: procura a geometria mais próxima numa grelha espacial.
-        # Os shapes fornecidos são densos; o ponto mais próximo é uma boa
-        # aproximação da posição da paragem para uma demonstração visual.
-        spatial = self._spatial_index(trip["shape_id"])
+        # Sem distâncias GTFS utilizáveis, projeta cada paragem sobre os
+        # segmentos do shape (não apenas sobre os seus vértices). A posição
+        # acumulada nunca recua, inclusive em percursos com voltas.
+        spatial, long_segments = self._spatial_index(trip["shape_id"])
         progress = []
         previous = 0.0
-        for _, arr, dep, stop_id, _ in records:
+        for _, _, _, stop_id, _ in records:
             lat, lon = self.stops[stop_id]
             cell_y = math.floor(lat * 200)
             cell_x = math.floor(lon * 200)
             cos_lat = math.cos(math.radians(lat))
             best_error = float("inf")
             best_progress = previous
-            found = False
+            visited = set()
+
+            def consider(j):
+                nonlocal best_error, best_progress
+                if j in visited:
+                    return
+                visited.add(j)
+                if distances[j + 1] < previous:
+                    return
+                span = distances[j + 1] - distances[j]
+                ax = (coords[2*j + 1] - lon) * 111320 * cos_lat
+                ay = (coords[2*j] - lat) * 111320
+                bx = (coords[2*j + 3] - lon) * 111320 * cos_lat
+                by = (coords[2*j + 2] - lat) * 111320
+                dx, dy = bx - ax, by - ay
+                length2 = dx*dx + dy*dy
+                lower = max(0.0, min(1.0, (previous - distances[j]) / span)) if span > 0 else 0.0
+                fraction = max(lower, min(1.0, -(ax*dx + ay*dy) / length2)) if length2 > 0 else lower
+                error = (ax + fraction*dx)**2 + (ay + fraction*dy)**2
+                candidate = max(previous, distances[j] + fraction*span)
+                if error < best_error or (error == best_error and candidate < best_progress):
+                    best_error, best_progress = error, candidate
+
+            for j in long_segments:
+                consider(j)
             for radius in (0, 1, 2, 3, 5, 8):
                 for dy in range(-radius, radius + 1):
                     for dx in range(-radius, radius + 1):
-                        if radius and max(abs(dx), abs(dy)) != radius:
-                            continue
-                        for point_index in spatial.get((cell_y + dy, cell_x + dx), ()):
-                            candidate = distances[point_index]
-                            if candidate < previous - 1e-4:
-                                continue
-                            y = (coords[2 * point_index] - lat) * 111320
-                            x = (coords[2 * point_index + 1] - lon) * 111320 * cos_lat
-                            err = x * x + y * y
-                            if err < best_error:
-                                best_error = err
-                                best_progress = candidate
-                                found = True
-                if found:
+                        for j in spatial.get((cell_y + dy, cell_x + dx), ()):
+                            consider(j)
+                # Só termina quando nenhum segmento fora da área pesquisada
+                # pode estar mais perto do que a melhor projeção encontrada.
+                boundary = min(
+                    (lat - (cell_y - radius) / 200) * 111320,
+                    ((cell_y + radius + 1) / 200 - lat) * 111320,
+                    (lon - (cell_x - radius) / 200) * 111320 * cos_lat,
+                    ((cell_x + radius + 1) / 200 - lon) * 111320 * cos_lat,
+                )
+                if best_error < boundary**2:
                     break
-            if not found:
-                # Reserva para paragens mal georreferenciadas ou feed anómalo.
-                for j in range(len(distances)):
-                    if distances[j] < previous - 1e-4:
-                        continue
-                    y = (coords[2 * j] - lat) * 111320
-                    x = (coords[2 * j + 1] - lon) * 111320 * cos_lat
-                    err = x * x + y * y
-                    if err < best_error:
-                        best_error, best_progress = err, distances[j]
-            previous = max(previous, best_progress)
+            else:
+                # Shapes esparsos, paragens afastadas ou geometrias anómalas.
+                for j in range(len(distances) - 1):
+                    consider(j)
+            previous = best_progress
             progress.append(previous)
         return progress
 
@@ -259,10 +273,20 @@ class Simulation:
     def _spatial_index(self, shape_id):
         coords, distances, _ = self.shapes[shape_id]
         cells = defaultdict(list)
-        for j in range(len(distances)):
-            cells[(math.floor(coords[2*j] * 200),
-                   math.floor(coords[2*j + 1] * 200))].append(j)
-        return cells
+        long_segments = []
+        for j in range(len(distances) - 1):
+            y1, y2 = sorted((math.floor(coords[2*j] * 200),
+                             math.floor(coords[2*j + 2] * 200)))
+            x1, x2 = sorted((math.floor(coords[2*j + 1] * 200),
+                             math.floor(coords[2*j + 3] * 200)))
+            if (y2 - y1 + 1) * (x2 - x1 + 1) > 256:
+                # Evita índices gigantes para segmentos excecionalmente longos.
+                long_segments.append(j)
+                continue
+            for y in range(y1, y2 + 1):
+                for x in range(x1, x2 + 1):
+                    cells[(y, x)].append(j)
+        return cells, long_segments
 
     def point(self, tid, offset):
         stops = self.times[tid]
@@ -276,7 +300,9 @@ class Simulation:
                 position = progress[-1]
                 break
             next_arrival = stops[j + 1][1]
-            if offset <= next_arrival and next_arrival > departure:
+            # No instante de chegada, passa à paragem seguinte do
+            # horário: velocidade zero se houver permanência ou fim de viagem.
+            if offset < next_arrival and next_arrival > departure:
                 fraction = max(0, min(1, (offset - departure) / (next_arrival - departure)))
                 position = progress[j] + fraction * (progress[j + 1] - progress[j])
                 speed = max(0, (progress[j + 1] - progress[j]) / (next_arrival - departure))
@@ -368,16 +394,6 @@ class RailSimulation(Simulation):
             # Cada vértice corresponde exatamente à estação nessa sequência.
             return self.shapes[self.trips[tid]["shape_id"]][1]
         return super().stop_progress(tid)
-
-    def point(self, tid, offset):
-        # Durante a paragem (incluindo o instante da chegada), a velocidade é zero.
-        if tid in self.approximate_trips:
-            for _, arrival, departure, stop_id, _ in self.times[tid]:
-                if arrival <= offset < departure:
-                    lat, lon = self.stops[stop_id]
-                    _, _, bearing, _ = super().point(tid, offset)
-                    return lat, lon, bearing, 0.0
-        return super().point(tid, offset)
 
     def vehicles(self, instant, route_id=None):
         result = super().vehicles(instant, route_id=route_id)
