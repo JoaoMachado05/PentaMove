@@ -25,6 +25,7 @@
     .hint{font-size:12px;color:var(--muted);line-height:1.6} .error{color:#a42c2c;font-size:12px;margin-top:8px;min-height:18px}
     .divider{height:1px;background:var(--line);margin:17px 0}
     .bus-pin{display:flex;align-items:center;justify-content:center;width:27px;height:27px;background:var(--bus-color,#2064c7);color:#fff;font-size:17px;border:2px solid white;border-radius:50%;box-shadow:0 1px 7px #102b4e55}
+    .train-pin{border-radius:7px}
     .selected .bus-pin{outline:3px solid #fbbf24;transform:scale(1.15)} .map-legend{position:absolute;bottom:22px;left:14px;z-index:900;background:#fffffff0;padding:8px 11px;border-radius:9px;box-shadow:0 1px 8px #0002;font-size:12px}
     .swatch{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle}
     .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px} .key{font-size:12px;color:#44648c;padding:8px 11px;background:#edf4ff;border-radius:8px}
@@ -32,11 +33,11 @@
   </style>
 </head>
 <body>
-  <header><div><h1>🚌 PentaMove <span style="font-weight:450">· Monitor de autocarros</span></h1><div class="sub">Braga · Barcelos · Famalicão · Guimarães · Cávado · protótipo</div></div><span class="tag">● GPS SIMULADO</span></header>
+  <header><div><h1>🚌 PentaMove <span style="font-weight:450">· Monitor de autocarros e comboios</span></h1><div class="sub">Braga · Barcelos · Famalicão · Guimarães · Cávado · CP · protótipo</div></div><span class="tag">● GPS SIMULADO</span></header>
   <main class="layout">
     <aside>
       <h2>Controlar simulação</h2>
-      <div class="key">As posições são calculadas a partir de horários GTFS. Não representam GPS real nem atrasos efetivos.</div>
+      <div class="key">As posições são calculadas a partir de horários GTFS. Não representam GPS real nem atrasos efetivos. Para a CP, sem shapes GTFS, as posições e os percursos são aproximados entre estações.</div>
       <label for="mode">Modo</label>
       <select id="mode"><option value="demo">Demonstração (hora escolhida)</option><option value="live">Hora atual (Portugal)</option></select>
       <div id="demoFields">
@@ -51,16 +52,17 @@
       <div id="operatorLegend" class="hint" style="margin-top:12px"></div>
       <div class="buttons"><button id="fit" class="secondary">Enquadrar veículos</button></div>
       <div class="divider"></div>
-      <h2>Detalhes</h2><div class="hint" id="detail">Clica num autocarro no mapa para ver o operador, a linha, o destino e o percurso previsto.</div>
+      <h2>Detalhes</h2><div class="hint" id="detail">Clica num veículo no mapa para ver o operador, a linha, o destino e o percurso previsto.</div>
       <div class="divider"></div>
       <div class="hint">API JSON: <a href="/api/vehicles" target="_blank" rel="noreferrer">/api/vehicles</a><br>
-      API GTFS-Realtime: <a href="/gtfs-rt/vehicle-positions.pb" target="_blank" rel="noreferrer">VehiclePositions.pb</a><br>
+      API GTFS-Realtime: <a href="/gtfs-rt/vehicle-positions.pb" target="_blank" rel="noreferrer">VehiclePositions.pb (TUB)</a><br>
+      CP: <a href="/gtfs-rt/cp/vehicle-positions.pb" target="_blank" rel="noreferrer">VehiclePositions.pb</a><br>
       Operadores: <a href="/api/operators" target="_blank" rel="noreferrer">/api/operators</a><br>
       Estado: <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a><br><br>
       Os veículos e horários apresentados dependem dos calendários dos GTFS de cada operador. As posições não são GPS real.</div>
       <div class="error" id="error"></div>
     </aside>
-    <section class="mapbox"><div id="map"></div><div class="map-legend"><strong>🚌</strong> Posição virtual baseada no horário</div></section>
+    <section class="mapbox"><div id="map"></div><div class="map-legend"><strong>🚌</strong> Autocarro · <strong>🚆</strong> Comboio<br>Posição virtual baseada no horário</div></section>
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
@@ -93,11 +95,12 @@
     function icon(vehicle, selected) {
       // A cor é definida no catálogo interno do servidor, não pelo GTFS.
       const clr = /^#[0-9a-fA-F]{6}$/.test(vehicle.color) ? vehicle.color : '#2064c7';
+      const train = vehicle.vehicle_type === 'train';
       return L.divIcon({className: selected ? 'selected' : '',
-        html: `<div class="bus-pin" style="--bus-color:${clr}">🚌</div>`,
+        html: `<div class="bus-pin${train ? ' train-pin' : ''}" style="--bus-color:${clr}">${train ? '🚆' : '🚌'}</div>`,
         iconSize:[27,27],iconAnchor:[13,13]});
     }
-    function tooltipText(v) { return `${v.operator} · Linha ${v.route} · ${v.headsign || 'Destino não indicado'}`; }
+    function tooltipText(v) { return `${v.operator} · ${v.vehicle_type === 'train' ? 'Serviço' : 'Linha'} ${v.route} · ${v.headsign || 'Destino não indicado'}`; }
 
     async function loadOperators() {
       const response = await fetch('/api/operators', {cache:'no-store'});
@@ -122,12 +125,13 @@
       firstOpt.value = ''; firstOpt.textContent = 'Todas as linhas';
       filter.add(firstOpt);
       const all = catalogs.filter(x => !opId || x.id === opId)
-        .flatMap(x => (x.routes || []).map(r => ({...r, operator:x.name})));
+        .flatMap(x => (x.routes || []).map(r => ({...r, operator:x.name, operatorId:x.id})));
       all.sort((a,b) => a.short_name.localeCompare(b.short_name, 'pt', {numeric:true}) || a.operator.localeCompare(b.operator));
       for (const r of all) {
         const opt = document.createElement('option');
         opt.value = r.route_key;
-        opt.textContent = (opId ? '' : r.operator + ' · ') + 'Linha ' + r.short_name;
+        opt.textContent = (opId ? '' : r.operator + ' · ') + (r.operatorId === 'cp' ? 'Serviço ' : 'Linha ') + r.short_name;
+        if (r.operatorId === 'cp') opt.textContent += ' · ' + r.route_id;
         if (r.long_name) opt.title = r.long_name;
         filter.add(opt);
       }
@@ -141,14 +145,14 @@
         const el = document.createElement('div'); el.style.marginBottom = '3px';
         const sw = document.createElement('span'); sw.className = 'swatch';
         sw.style.background = /^#[0-9a-fA-F]{6}$/.test(op.color) ? op.color : '#2064c7';
-        const label = document.createTextNode(op.name);
+        const label = document.createTextNode((op.id === 'cp' ? '🚆 ' : '') + op.name);
         el.append(sw, label); container.append(el);
       }
     }
-    async function selectBus(v) {
+    async function selectVehicle(v) {
       chosen = v.vehicle_id;
-      E('detail').textContent = `${v.operator} · Linha ${v.route} · ${v.headsign || 'Destino não indicado'} · ` +
-        `Viagem ${v.trip_id} · Localização SIMULADA`;
+      E('detail').textContent = `${tooltipText(v)} · Viagem ${v.trip_id} · Localização SIMULADA` +
+        (v.geometry_approximate ? ' · Percurso aproximado entre estações (não segue necessariamente a via férrea).' : '');
       for (const [id,m] of markers) m.setIcon(icon(m.vehicleData, id === chosen));
       clearLine();
       try {
@@ -156,7 +160,10 @@
         const r = await fetch(path);
         if (r.ok) {
           const shape = await r.json();
-          line = L.polyline(shape.coordinates, {color:v.color,weight:4,opacity:.8}).addTo(map);
+          if (chosen !== v.vehicle_id) return;
+          const style = {color:v.color,weight:4,opacity:.8};
+          if (shape.geometry_approximate) style.dashArray = "8 6";
+          line = L.polyline(shape.coordinates, style).addTo(map);
         }
       } catch(e) { E('error').textContent = 'Não foi possível desenhar o percurso.'; }
     }
@@ -177,11 +184,11 @@
         // Conteúdo criado por textContent, não injeta HTML vindo do GTFS.
         const label = document.createElement('span'); label.textContent = tooltipText(v);
         m.bindTooltip(label);
-        m.off('click'); m.on('click', () => selectBus(v));
+        m.off('click'); m.on('click', () => selectVehicle(v));
       }
       E('count').textContent = items.length;
       if (first && items.length) { fit(); first = false; }
-      if (chosen && !markers.has(chosen)) { chosen = null; clearLine(); E('detail').textContent = 'Seleciona um autocarro no mapa.'; }
+      if (chosen && !markers.has(chosen)) { chosen = null; clearLine(); E('detail').textContent = 'Seleciona um veículo no mapa.'; }
     }
     async function refresh() {
       if (working) return;

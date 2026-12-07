@@ -1,4 +1,4 @@
-"""PentaMove: API + mapa de posições SIMULADAS com os 7 GTFS da pasta data."""
+"""PentaMove: API + mapa de posições SIMULADAS com os 8 GTFS da pasta data."""
 import fnmatch
 import os
 import time
@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, Response
 
-from gtfs_sim import LISBON, Simulation
+from gtfs_sim import LISBON, RailSimulation, Simulation
 
 GTFS_DIR = Path(os.getenv("GTFS_DIR", "/app/gtfs"))
 STATIC = Path(__file__).parent / "static"
@@ -22,6 +22,7 @@ FEEDS = (
     ("ave", "Ave Mobilidade", "gtfs_ave_*.zip", "#d19b29"),
     ("cavado_l1", "Mov Cávado · L1", "gtfs_cav_9.*_l1.zip", "#b84c6f"),
     ("cavado_l2", "Transdev/Avic Cávado · L2", "gtfs_cav_v*_l2.zip", "#4970c5"),
+    ("cp", "CP · Comboios de Portugal", "gtfs_CP.zip", "#485260"),
 )
 
 app = FastAPI(
@@ -37,7 +38,8 @@ for oid, label, filename_pattern, color in FEEDS:
         problems.append(f"Não encontrado: {filename_pattern}")
         continue
     try:
-        engines[oid] = Simulation(candidates[0], oid, label, color)
+        engine_class = RailSimulation if oid == "cp" else Simulation
+        engines[oid] = engine_class(candidates[0], oid, label, color)
     except Exception as exc:
         problems.append(f"{oid}: {type(exc).__name__}: {exc}")
 
@@ -87,7 +89,7 @@ def operators():
 @app.get("/api/vehicles")
 def vehicles(
     at: str | None = Query(None, description="Hora local Portugal, ISO 8601"),
-    operator: str | None = Query(None, description="tub, tuba, mobiave, guimabus, ave, cavado_l1, cavado_l2"),
+    operator: str | None = Query(None, description="tub, tuba, mobiave, guimabus, ave, cavado_l1, cavado_l2, cp"),
     route_key: str | None = Query(None, description="Identificador composto operador:route_id"),
 ):
     instant = instant_at(at)
@@ -118,7 +120,10 @@ def shape(operator_id: str, trip_id: str):
     coordinates = get_engine(operator_id).shape(trip_id)
     if coordinates is None:
         raise HTTPException(404, detail="Trip/shape não encontrado")
-    return {"operator_id": operator_id, "trip_id": trip_id, "coordinates": coordinates}
+    result = {"operator_id": operator_id, "trip_id": trip_id, "coordinates": coordinates}
+    if operator_id == "cp":
+        result["geometry_approximate"] = trip_id in get_engine(operator_id).approximate_trips
+    return result
 
 
 @app.get("/api/shape/{trip_id}")
