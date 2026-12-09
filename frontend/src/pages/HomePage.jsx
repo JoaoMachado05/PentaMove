@@ -31,10 +31,32 @@ function today() {
   return new Date().toISOString().slice(0, 10)
 }
 
-function nextHour() {
-  const d = new Date()
-  d.setHours(d.getHours() + 1, 0, 0, 0)
-  return d.toTimeString().slice(0, 5)
+// Em vez de uma hora exata, o passageiro escolhe um período e vê todas as viagens que partem nele.
+const PERIODS = [
+  { id: 'manha', label: 'Manhã (6h–12h)', start: '06:00', end: '12:00' },
+  { id: 'tarde', label: 'Tarde (12h–18h)', start: '12:00', end: '18:00' },
+  { id: 'noite', label: 'Noite (18h–24h)', start: '18:00', end: '23:59' },
+]
+
+function currentPeriod() {
+  const hour = new Date().getHours()
+  return hour < 12 ? 'manha' : hour < 18 ? 'tarde' : 'noite'
+}
+
+function minutesOf(time) {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+/** Início e fim da pesquisa. Se for hoje e o período já começou, começa agora. */
+function searchInterval(date, periodId) {
+  const period = PERIODS.find((p) => p.id === periodId) ?? PERIODS[0]
+  let start = period.start
+  if (date === today()) {
+    const now = new Date().toTimeString().slice(0, 5)
+    if (now > start) start = now
+  }
+  return { period, start, end: period.end, minutes: minutesOf(period.end) - minutesOf(start) }
 }
 
 function formatPrice(value) {
@@ -47,7 +69,7 @@ function HomePage() {
     origin: 'Braga',
     destination: 'Viana do Castelo',
     date: today(),
-    time: nextHour(),
+    period: currentPeriod(),
   })
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
@@ -78,8 +100,14 @@ function HomePage() {
     return
   }
 
-  if (!form.date || !form.time) {
-    setError('Indica a data e a hora de partida.')
+  if (!form.date || !form.period) {
+    setError('Indica a data e o período de partida.')
+    return
+  }
+
+  const interval = searchInterval(form.date, form.period)
+  if (interval.minutes <= 0) {
+    setError(`O período "${interval.period.label}" de hoje já terminou. Escolhe outro período ou outro dia.`)
     return
   }
 
@@ -92,6 +120,9 @@ function HomePage() {
       ...form,
       origin,
       destination,
+      time: interval.start,
+      endTime: interval.end,
+      windowMinutes: interval.minutes,
     })
 
     setRoutes(results)
@@ -218,8 +249,14 @@ function HomePage() {
           </label>
 
           <label className="search-field search-small">
-            <span>Partida</span>
-            <input type="time" value={form.time} onChange={(e) => update('time', e.target.value)} />
+            <span>Período de partida</span>
+            <select value={form.period} onChange={(e) => update('period', e.target.value)}>
+              {PERIODS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
           </label>
 
           <button type="submit" className="search-button" disabled={loading}>
@@ -246,6 +283,12 @@ function HomePage() {
               </div>
               <span className="demo-badge">Motor de rotas OTP2</span>
             </div>
+
+            {routes.length === 0 && (
+              <p className="search-error">
+                Não há viagens neste período. Experimenta outro período ou outro dia.
+              </p>
+            )}
 
             <ul className="route-list">
               {routes.map((route) => (
