@@ -1,31 +1,23 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import StepIndicator from '../components/StepIndicator'
 import TripSummary from '../components/TripSummary'
 import PaymentForm from '../components/PaymentForm'
 import '../styles/CheckoutPage.css'
 
-function CheckoutPage({ trip }) {
-  // Percurso recebido da página de planeamento.
-  // Se ainda não existir, mantém os dados de demonstração.
-  const selectedTrip = trip ?? {
-    origin: 'Braga',
-    destination: 'Viana do Castelo',
-    totalPrice: 4.85,
-    passengerName: 'Ana',
-    segments: [
-      {
-        operator: 'TUB',
-        origin: 'Braga',
-        destination: 'Braga',
-        price: 1.75,
-      },
-      {
-        operator: 'CP',
-        origin: 'Braga',
-        destination: 'Viana do Castelo',
-        price: 3.10,
-      },
-    ],
+function CheckoutPage() {
+  const location = useLocation()
+  const selectedTrip = location.state?.trip
+
+  console.log('Viagem recebida no checkout:', selectedTrip)
+
+  if (!selectedTrip) {
+    return (
+      <div className="main-content">
+        <h1>Nenhuma viagem selecionada</h1>
+        <p>Volta à página de viagens e escolhe um percurso.</p>
+        <Link to="/">Ver viagens</Link>
+      </div>
+    )
   }
 
   return (
@@ -52,7 +44,6 @@ function CheckoutPage({ trip }) {
 
       <div className="checkout-layout">
         <TripSummary trip={selectedTrip} />
-
         <PaymentForm trip={selectedTrip} />
       </div>
     </div>

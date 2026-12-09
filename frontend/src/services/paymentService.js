@@ -22,13 +22,19 @@ async function requestApi(url, options = {}) {
   return data
 }
 
-export function createPayment({ reservationId, method, phoneNumber }) {
+export function createPayment({
+  reservationId,
+  method,
+  phoneNumber,
+  segments,
+}) {
   return requestApi(`${API_URL}/payments`, {
     method: 'POST',
     body: JSON.stringify({
       reservationId,
       method,
       phoneNumber,
+      segments,
     }),
   })
 }

@@ -28,9 +28,25 @@ function TripSummary({ trip }) {
 
   const segments = selectedTrip.segments ?? []
 
-  const totalPrice =
-    selectedTrip.totalPrice ??
-    segments.reduce((total, segment) => total + Number(segment.price || 0), 0)
+  const hasValidPrices =
+  segments.every(
+    (segment) =>
+      segment.mode === 'A pé' ||
+      (segment.price != null &&
+        Number.isFinite(Number(segment.price)) &&
+        Number(segment.price) >= 0),
+  )
+
+const totalPrice =
+  selectedTrip.totalPrice != null
+    ? Number(selectedTrip.totalPrice)
+    : hasValidPrices
+      ? segments.reduce(
+          (total, segment) =>
+            total + (segment.mode === 'A pé' ? 0 : Number(segment.price)),
+          0,
+        )
+      : null
 
   const operators = [...new Set(segments.map((segment) => segment.operator))]
 
@@ -154,7 +170,11 @@ function TripSummary({ trip }) {
                 </div>
 
                 <strong className="leg-price">
-                  {formatPrice(segment.price)}
+                  {segment.mode === 'A pé'
+                    ? 'Gratuito'
+                    : segment.price == null
+                      ? 'Preço por confirmar'
+                      : formatPrice(Number(segment.price))}
                 </strong>
               </div>
             ))}
@@ -171,7 +191,9 @@ function TripSummary({ trip }) {
           </div>
 
           <strong className="total-price">
-            {formatPrice(totalPrice)}
+            {totalPrice == null
+              ? 'Preço por confirmar'
+              : formatPrice(totalPrice)}
           </strong>
         </div>
       </section>
