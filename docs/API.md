@@ -113,3 +113,12 @@ Resposta de `POST /reservations/{id}/cancel`:
 A migração `V2__dados_demonstracao.sql` cria os operadores (TUB, Guimabus, Transdev, CP),
 a passageira Ana (id 1) e a reserva 1 (Braga → Viana do Castelo, TUB 1,75 € + CP 3,10 €).
 Para voltar ao estado inicial: `docker compose down -v && docker compose up -d`.
+
+## Pipeline GTFS (só leitura)
+
+Estado dos feeds recebidos pelo pipeline Camel e erros registados (tabelas escritas pelo serviço `pipeline`).
+
+| Método | Caminho | O que devolve |
+|---|---|---|
+| GET | `/api/gtfs/feeds` | Feeds recebidos: `feedId`, `source`, `feedDate`, `status` (RECEIVING, ACTIVE, SUPERSEDED, REJECTED, STALE, INCOMPLETE), `records`, `invalidRecords`, `correctedRecords`, `publishedFile`, `message` |
+| GET | `/api/gtfs/rejections?feedId=DEMO-2026-12-06` | Últimos 200 erros (opcionalmente de um feed): `failedAt`, `file`, `line`, `recordId`, `reasonCode`, `reason` |

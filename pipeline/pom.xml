@@ -8,7 +8,8 @@
       Pipeline de integração do PentaMove (Pipes and Filters): serviço à parte do backend,
       corresponde ao "Worker Pool" do diagrama de deployment.
       Filters = rotas Apache Camel; pipes = tópicos Apache Kafka.
-      Primeira rota: recolha das posições do simulador de GPS (Motor_Rotas_OTP2).
+      Rotas: ingestão GTFS (feeds validados e normalizados publicados para o motor de rotas OTP2)
+      e recolha das posições do simulador de GPS (Motor_Rotas_OTP2).
     -->
     <groupId>pt.pentamove</groupId>
     <artifactId>pipeline</artifactId>
@@ -45,11 +46,20 @@
         </dependency>
         <dependency>
             <groupId>org.apache.camel</groupId>
+            <artifactId>camel-file</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.camel</groupId>
             <artifactId>camel-timer</artifactId>
         </dependency>
         <dependency>
             <groupId>org.apache.camel</groupId>
             <artifactId>camel-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.7</version>
         </dependency>
         <dependency>
             <groupId>org.slf4j</groupId>
