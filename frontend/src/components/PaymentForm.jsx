@@ -41,6 +41,8 @@ const formatPrice = (value) =>
 function PaymentForm({ trip }) {
   const selectedTrip = trip ?? DEFAULT_TRIP
   const segments = selectedTrip.segments ?? []
+  // Os troços a pé aparecem no resumo, mas não se pagam nem têm bilhete.
+  const paidSegments = segments.filter((segment) => segment.mode !== 'A pé')
 
   const total = segments.reduce(
     (sum, segment) => sum + Number(segment.price || 0),
@@ -73,7 +75,7 @@ function PaymentForm({ trip }) {
       return
     }
 
-    if (segments.length === 0) {
+    if (paidSegments.length === 0) {
       setStatus({
         type: 'error',
         message: 'O percurso não contém etapas para pagar.',
@@ -82,7 +84,7 @@ function PaymentForm({ trip }) {
     }
 
     if (
-      segments.some(
+      paidSegments.some(
         (segment) =>
           !segment.operator ||
           !segment.origin ||
@@ -109,7 +111,7 @@ function PaymentForm({ trip }) {
         reservationId: trip?.reservationId ?? 1,
         method: 'MB_WAY',
         phoneNumber,
-        segments: segments.map((segment) => ({
+        segments: paidSegments.map((segment) => ({
           operator: segment.operator,
           origin: segment.origin,
           destination: segment.destination,
@@ -182,9 +184,9 @@ function PaymentForm({ trip }) {
     try {
       const data = await issueTickets(paymentId)
 
-      if (!Array.isArray(data) || data.length !== segments.length) {
+      if (!Array.isArray(data) || data.length !== paidSegments.length) {
         throw new Error(
-          `Esperavam-se ${segments.length} bilhetes, mas o servidor devolveu ${Array.isArray(data) ? data.length : 0}.`,
+          `Esperavam-se ${paidSegments.length} bilhetes, mas o servidor devolveu ${Array.isArray(data) ? data.length : 0}.`,
         )
       }
 
