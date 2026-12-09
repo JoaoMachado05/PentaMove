@@ -15,6 +15,14 @@ public class ApiExceptionHandler {
 
     public record ErrorResponse(String message) {}
 
+    /** Erro com código, para o frontend saber que pergunta fazer ao utilizador. */
+    public record CodedErrorResponse(String message, String code) {}
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<CodedErrorResponse> businessRule(BusinessRuleException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new CodedErrorResponse(ex.getMessage(), ex.getCode()));
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorResponse> notFound(NotFoundException ex) {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());

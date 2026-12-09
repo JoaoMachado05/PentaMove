@@ -10,10 +10,34 @@ e o backend trabalharem com o mesmo contrato.
 
 | Método | Caminho | Descrição |
 |---|---|---|
+| POST | `/reservations` | Cria uma reserva nova (`PENDENTE`) com o percurso escolhido na página inicial (HTTP 201) |
 | GET | `/reservations/{id}` | Reserva com os troços e o total |
 | GET | `/reservations?passengerId={id}` | Reservas de um passageiro (mais recentes primeiro) |
 
-Resposta:
+Pedido `POST /reservations` (ex.: o regresso Viana do Castelo → Braga no mesmo dia):
+
+```json
+{
+  "passengerId": 1,
+  "origin": "Viana do Castelo",
+  "destination": "Braga",
+  "departureAt": "2026-12-05T18:05:00Z",
+  "legs": [
+    { "operator": "CP", "origin": "Viana do Castelo", "destination": "Braga (Estação)", "price": 3.10, "name": "Comboio CP", "description": "Regional" },
+    { "operator": "TUB", "origin": "Braga (Estação)", "destination": "Braga", "price": 1.75, "name": "Autocarro TUB", "description": "Linha 7" }
+  ]
+}
+```
+
+Compras duplicadas: se a passageira já tiver uma viagem **paga** com a mesma origem e destino **no mesmo dia**
+(a qualquer hora; o regresso, com origem e destino trocados, não conta),
+a API responde **409** com `{"message": "...", "code": "VIAGEM_DUPLICADA"}`. A página pergunta
+"Queres comprar outra?" e, se a resposta for sim, repete o pedido com `"allowDuplicate": true`.
+
+A página inicial cria a reserva ao carregar em "Escolher" e abre o pagamento dessa reserva
+(`/pagamento`, com o percurso e o `reservationId` no estado da navegação).
+
+Resposta (GET e POST):
 
 ```json
 {
@@ -23,6 +47,7 @@ Resposta:
   "currency": "EUR",
   "total": 4.85,
   "status": "PENDENTE",
+  "departureAt": null,
   "legs": [
     { "operator": "TUB", "origin": "Braga", "destination": "Braga", "price": 1.75, "name": "Autocarro TUB", "description": "Primeiro percurso" },
     { "operator": "CP", "origin": "Braga", "destination": "Viana do Castelo", "price": 3.10, "name": "Comboio CP", "description": "Segundo percurso" }
@@ -61,6 +86,9 @@ Título emitido:
 |---|---|---|
 | GET | `/tickets?passengerId={id}` | Bilhetes de um passageiro, os mais recentes primeiro |
 | GET | `/tickets/{ticketId}` | Um bilhete |
+| DELETE | `/tickets/history?passengerId={id}` | Limpar histórico: os bilhetes `UTILIZADO` e `ANULADO` deixam de aparecer na lista (ficam guardados na base de dados, coluna `hidden`). Devolve `{"removed": n}` |
+| POST | `/tickets/{ticketId}/validate` | Simula o validador a bordo (Cenário 2): o bilhete passa a `UTILIZADO`. Se já estiver utilizado ou anulado → 409 com a mensagem do motivo |
+| POST | `/reservations/{id}/cancel` | Cancela uma viagem paga: reserva `CANCELADA`, bilhetes `ANULADO`, valor devolvido (simulado). Se algum bilhete já foi utilizado → 409 |
 
 Cada bilhete vem com os dados da reserva a que pertence, para a página os agrupar por viagem:
 
@@ -69,7 +97,15 @@ Cada bilhete vem com os dados da reserva a que pertence, para a página os agrup
   "reservationDestination": "Viana do Castelo", "reservationStatus": "PAGA", "reservationTotal": 4.85,
   "seq": 2, "operator": "CP", "operatorName": "CP – Comboios de Portugal", "transport": "COMBOIO",
   "origin": "Braga", "destination": "Viana do Castelo", "amount": 3.10, "currency": "EUR",
-  "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO", "issuedAt": "2026-12-03T18:57:00Z" }
+  "qrCode": "PENTAMOVE|CP|…", "status": "VALIDO", "issuedAt": "2026-12-03T18:57:00Z", "usedAt": null }
+```
+
+Estados de um bilhete: `VALIDO` → `UTILIZADO` (validado) ou `VALIDO` → `ANULADO` (viagem cancelada).
+
+Resposta de `POST /reservations/{id}/cancel`:
+
+```json
+{ "reservationId": 1, "reservationStatus": "CANCELADA", "refundedAmount": 4.85, "currency": "EUR", "tickets": [ … ] }
 ```
 
 ## Dados de demonstração

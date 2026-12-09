@@ -60,6 +60,17 @@ public class Ticket {
     @Column(name = "issued_at", nullable = false)
     private Instant issuedAt;
 
+    /** Quando o validador leu o título (fica vazio enquanto não for usado). */
+    @Column(name = "used_at")
+    private Instant usedAt;
+
+    /**
+     * O passageiro limpou o histórico: o título deixa de aparecer na app, mas o registo fica guardado
+     * (é preciso para a repartição de receitas por operador e para auditoria).
+     */
+    @Column(name = "hidden", nullable = false)
+    private boolean hidden = false;
+
     protected Ticket() {
     }
 
@@ -77,6 +88,37 @@ public class Ticket {
         this.issuedAt = Instant.now();
     }
 
+    /**
+     * Validação a bordo (Cenário 2, UC 4.6): o título passa a UTILIZADO.
+     * Um título já usado ou anulado é recusado (UC 4.6 FA2).
+     */
+    public void markAsUsed() {
+        if (status == TicketStatus.UTILIZADO) {
+            throw new IllegalStateException("Este bilhete já foi utilizado.");
+        }
+        if (status == TicketStatus.ANULADO) {
+            throw new IllegalStateException("Este bilhete foi anulado e já não é válido.");
+        }
+        this.status = TicketStatus.UTILIZADO;
+        this.usedAt = Instant.now();
+    }
+
+    /** Anulação do título quando a viagem é cancelada (compensação do Cenário 1). */
+    public void annul() {
+        if (status == TicketStatus.UTILIZADO) {
+            throw new IllegalStateException("Não é possível anular um bilhete já utilizado.");
+        }
+        this.status = TicketStatus.ANULADO;
+    }
+
+    /** Esconde o título do histórico do passageiro. Um título ainda válido não pode ser escondido. */
+    public void hideFromHistory() {
+        if (status == TicketStatus.VALIDO) {
+            throw new IllegalStateException("Um bilhete por usar não pode ser removido do histórico.");
+        }
+        this.hidden = true;
+    }
+
     public String getId() { return id; }
     public Payment getPayment() { return payment; }
     public ReservationSegment getSegment() { return segment; }
@@ -88,4 +130,6 @@ public class Ticket {
     public String getQrCode() { return qrCode; }
     public TicketStatus getStatus() { return status; }
     public Instant getIssuedAt() { return issuedAt; }
+    public Instant getUsedAt() { return usedAt; }
+    public boolean isHidden() { return hidden; }
 }

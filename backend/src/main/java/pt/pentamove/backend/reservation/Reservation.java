@@ -50,6 +50,13 @@ public class Reservation {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
+    /** Data e hora de partida da viagem escolhida na pesquisa (pode faltar nas reservas antigas). */
+    @Column(name = "departure_at")
+    private Instant departureAt;
+
     @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("seq ASC")
     private List<ReservationSegment> segments = new ArrayList<>();
@@ -61,6 +68,11 @@ public class Reservation {
         this.passenger = passenger;
         this.origin = origin;
         this.destination = destination;
+    }
+
+    public Reservation(Passenger passenger, String origin, String destination, Instant departureAt) {
+        this(passenger, origin, destination);
+        this.departureAt = departureAt;
     }
 
     public void addSegment(ReservationSegment segment) {
@@ -79,6 +91,18 @@ public class Reservation {
         this.status = ReservationStatus.PAGA;
     }
 
+    /** Cancela a viagem. Só uma reserva paga pode ser cancelada (os bilhetes são anulados à parte). */
+    public void cancel() {
+        if (status == ReservationStatus.CANCELADA) {
+            throw new IllegalStateException("Esta viagem já foi cancelada.");
+        }
+        if (status != ReservationStatus.PAGA) {
+            throw new IllegalStateException("Só é possível cancelar uma viagem já paga.");
+        }
+        this.status = ReservationStatus.CANCELADA;
+        this.cancelledAt = Instant.now();
+    }
+
     public Long getId() { return id; }
     public Passenger getPassenger() { return passenger; }
     public String getOrigin() { return origin; }
@@ -86,5 +110,7 @@ public class Reservation {
     public String getCurrency() { return currency; }
     public ReservationStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getCancelledAt() { return cancelledAt; }
+    public Instant getDepartureAt() { return departureAt; }
     public List<ReservationSegment> getSegments() { return segments; }
 }

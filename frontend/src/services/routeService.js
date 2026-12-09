@@ -2,7 +2,34 @@
 const API = '/api/graphql'
 
 
+/**
+ * Centros das cinco cidades do Pentágono Urbano. A pesquisa de moradas (Nominatim) devolve para
+ * algumas cidades o centro do concelho (ex.: Viana do Castelo fica a 4 km da cidade, sem paragens
+ * à volta) e o motor de rotas responde NO_STOPS_IN_RANGE. Para estas cidades usa-se o centro da cidade.
+ */
+const CITY_CENTRES = {
+  braga: { lat: 41.5510583, lon: -8.4280045, label: 'Braga' },
+  barcelos: { lat: 41.5314496, lon: -8.6192306, label: 'Barcelos' },
+  guimaraes: { lat: 41.4417677, lon: -8.2955712, label: 'Guimarães' },
+  'vila nova de famalicao': { lat: 41.4087313, lon: -8.4927761, label: 'Vila Nova de Famalicão' },
+  famalicao: { lat: 41.4087313, lon: -8.4927761, label: 'Vila Nova de Famalicão' },
+  'viana do castelo': { lat: 41.6935131, lon: -8.828277, label: 'Viana do Castelo' },
+}
+
+function normalizeName(value) {
+  return value
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
 async function geocodeLocation(address) {
+  const city = CITY_CENTRES[normalizeName(address)]
+  if (city) {
+    return city
+  }
+
   const response = await fetch(
     `/api/geocoding/search?q=${encodeURIComponent(address.trim())}`
   )
@@ -302,7 +329,12 @@ async function quoteFare(leg) {
   }
 }
 
-export async function searchRoutes({ origin, destination, date, time }) {
+/**
+ * Procura os percursos que partem entre `time` e `time + windowMinutes` (ex.: manhã das 6h às 12h).
+ * Devolve-os por ordem de partida. O motor já esconde as opções que partem mais cedo para chegar
+ * à mesma hora (não fazem sentido para o passageiro).
+ */
+export async function searchRoutes({ origin, destination, date, time, windowMinutes = 120, endTime = null }) {
   const [originCoordinates, destinationCoordinates] = await Promise.all([
     geocodeLocation(origin),
     geocodeLocation(destination),
@@ -338,8 +370,8 @@ export async function searchRoutes({ origin, destination, date, time }) {
         transit: [{ mode: 'BUS' }, { mode: 'RAIL' }],
       },
     },
-    first: 5,
-    searchWindow: 'PT12H',
+    first: 20,
+    searchWindow: `PT${Math.max(30, Math.round(windowMinutes))}M`,
   }
 
   const response = await fetch(API, {
@@ -417,4 +449,6 @@ const pricedRoutes = await Promise.all(
   }
 
   return pricedRoutes
+    .filter((route) => route.departure >= time && (!endTime || route.departure < endTime))
+    .sort((a, b) => a.departure.localeCompare(b.departure))
 }
