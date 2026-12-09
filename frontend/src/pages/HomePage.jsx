@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import '../styles/HomePage.css'
+import { searchRoutes } from '../services/routeService'
 
 /**
  * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
@@ -17,45 +18,6 @@ const OPERATORS = [
   { code: 'GUIMABUS', name: 'Guimabus', type: 'Autocarro' },
   { code: 'TRANSDEV', name: 'Transdev', type: 'Autocarro' },
   { code: 'CP', name: 'CP – Comboios de Portugal', type: 'Comboio' },
-]
-
-const DEMO_ROUTES = [
-  {
-    id: 'r1',
-    tag: 'Mais rápido',
-    departure: '09:05',
-    arrival: '10:17',
-    duration: '1h 12min',
-    transfers: 1,
-    price: 4.85,
-    legs: [
-      { operator: 'TUB', mode: 'Autocarro', label: 'Linha 7' },
-      { operator: 'CP', mode: 'Comboio', label: 'Regional' },
-    ],
-  },
-  {
-    id: 'r2',
-    tag: 'Sem transbordos',
-    departure: '09:20',
-    arrival: '10:55',
-    duration: '1h 35min',
-    transfers: 0,
-    price: 5.4,
-    legs: [{ operator: 'TRANSDEV', mode: 'Autocarro', label: 'Expresso' }],
-  },
-  {
-    id: 'r3',
-    tag: 'Mais barato',
-    departure: '09:30',
-    arrival: '11:20',
-    duration: '1h 50min',
-    transfers: 1,
-    price: 4.2,
-    legs: [
-      { operator: 'TUB', mode: 'Autocarro', label: 'Linha 2' },
-      { operator: 'TRANSDEV', mode: 'Autocarro', label: 'Interurbano' },
-    ],
-  },
 ]
 
 const STEPS = [
@@ -78,11 +40,6 @@ function formatPrice(value) {
   return value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
 }
 
-// Por agora devolve os percursos de demonstração. Mais tarde: GET /api/routes?...
-function searchRoutes() {
-  return DEMO_ROUTES
-}
-
 function HomePage() {
   const navigate = useNavigate()
   const [form, setForm] = useState({
@@ -93,6 +50,7 @@ function HomePage() {
   })
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }))
@@ -102,22 +60,45 @@ function HomePage() {
     setForm((current) => ({ ...current, origin: current.destination, destination: current.origin }))
   }
 
-  function handleSearch(event) {
-    event.preventDefault()
+  async function handleSearch(event) {
+  event.preventDefault()
 
-    if (!form.origin.trim() || !form.destination.trim()) {
-      setError('Indica a origem e o destino.')
-      return
-    }
+  const origin = form.origin.trim()
+  const destination = form.destination.trim()
 
-    if (form.origin.trim().toLowerCase() === form.destination.trim().toLowerCase()) {
-      setError('A origem e o destino têm de ser diferentes.')
-      return
-    }
-
-    setError('')
-    setRoutes(searchRoutes(form))
+  if (!origin || !destination) {
+    setError('Indica a origem e o destino.')
+    return
   }
+
+  if (origin.toLocaleLowerCase('pt-PT') === destination.toLocaleLowerCase('pt-PT')) {
+    setError('A origem e o destino têm de ser diferentes.')
+    return
+  }
+
+  if (!form.date || !form.time) {
+    setError('Indica a data e a hora de partida.')
+    return
+  }
+
+  setError('')
+  setRoutes(null)
+  setLoading(true)
+
+  try {
+    const results = await searchRoutes({
+      ...form,
+      origin,
+      destination,
+    })
+
+    setRoutes(results)
+  } catch (err) {
+    setError(err.message || 'Não foi possível consultar o motor de rotas.')
+  } finally {
+    setLoading(false)
+  }
+}
 
   return (
     <div className="home">
@@ -173,8 +154,8 @@ function HomePage() {
             <input type="time" value={form.time} onChange={(e) => update('time', e.target.value)} />
           </label>
 
-          <button type="submit" className="search-button">
-            Pesquisar viagens
+          <button type="submit" className="search-button" disabled={loading}>
+            {loading ? 'A pesquisar percursos...' : 'Pesquisar viagens'}
           </button>
 
           <datalist id="pentamove-cities">
@@ -195,7 +176,7 @@ function HomePage() {
                   {form.origin} → {form.destination}
                 </h2>
               </div>
-              <span className="demo-badge">Dados de demonstração</span>
+              <span className="demo-badge">Motor de rotas OTP2</span>
             </div>
 
             <ul className="route-list">
@@ -222,14 +203,56 @@ function HomePage() {
                     </div>
                     <span className="route-meta">
                       {route.duration} ·{' '}
-                      {route.transfers === 0 ? 'direto' : `${route.transfers} transbordo`}
+                      {route.transfers === 0
+                      ? 'direto'
+                      : `${route.transfers} transbordo${route.transfers === 1 ? '' : 's'}`}
                     </span>
                   </div>
 
                   <div className="route-action">
-                    <strong className="route-price">{formatPrice(route.price)}</strong>
-                    <button type="button" className="choose-button" onClick={() => navigate('/pagamento')}>
-                      Escolher
+                    <strong className="route-price">
+                      {route.price == null
+                        ? 'Preço por confirmar'
+                        : route.fareType === 'SIMULADA'
+                          ? `${formatPrice(route.price)} · Simulado`
+                          : formatPrice(route.price)}
+                    </strong>
+                    <button
+                      type="button"
+                      className="choose-button"
+                      disabled={route.price == null}
+                      onClick={() =>
+                        navigate('/pagamento', {
+                          state: {
+                            trip: {
+                              id: route.id,
+                              origin: form.origin,
+                              destination: form.destination,
+                              departure: route.departure,
+                              arrival: route.arrival,
+                              duration: route.duration,
+                              totalPrice: route.price,
+                              passengerName: 'Ana',
+                              fareType: route.fareType,
+                              segments: route.legs.map((leg, index) => ({
+                                id: `${route.id}-${index}`,
+                                operator: leg.operator,
+                                operatorCode: leg.operatorCode,
+                                mode: leg.mode,
+                                name: `${leg.mode} ${leg.operator}`,
+                                description: leg.label,
+                                origin: leg.origin,
+                                destination: leg.destination,
+                                price: leg.price,
+                                fareType: leg.fareType,
+                                fareDescription: leg.fareDescription,
+                              }))
+                            },
+                          },
+                        })
+                      }
+                    >
+                      {route.price == null ? 'Tarifa por integrar' : 'Escolher'}
                     </button>
                   </div>
                 </li>
