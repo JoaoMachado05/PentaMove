@@ -2,7 +2,7 @@
 #
 #   docker compose up -d                      -> PostgreSQL + Kafka (o backend corre com ./mvnw)
 #   docker compose --profile tools up -d      -> + Kafka UI em http://localhost:8085
-#   docker compose --profile app up -d --build -> + backend em contentor (http://localhost:8080)
+#   docker compose --profile app up -d --build -> + backend em contentor (http://localhost:8080) e pipeline Camel
 #
 # Os valores por omissão estão em .env.example (copiar para .env para os alterar).
 
@@ -79,6 +79,25 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+
+  # Pipeline Camel (Pipes and Filters): recolhe as posições do simulador de GPS do Motor_Rotas_OTP2
+  # (porta 18081 no PC) e publica-as no Kafka (map.gps.positions). Ver pipeline/README.md.
+  pipeline:
+    build: ./pipeline
+    container_name: pentamove-pipeline
+    profiles: ["app"]
+    depends_on:
+      kafka:
+        condition: service_started
+    environment:
+      KAFKA_BROKERS: kafka:29092
+      GPS_SIMULATOR_URL: ${GPS_SIMULATOR_URL:-http://host.docker.internal:18081}
+      GPS_SIMULATION_MODE: ${GPS_SIMULATION_MODE:-live}
+      GPS_SIMULATION_INTERVAL_MS: ${GPS_SIMULATION_INTERVAL_MS:-5000}
+      GPS_SIMULATION_START: ${GPS_SIMULATION_START:-}
+      GPS_SIMULATION_SPEED: ${GPS_SIMULATION_SPEED:-10}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   postgres-data:
