@@ -1,7 +1,68 @@
 # Pipeline Camel do PentaMove
 
 Serviço à parte do backend (o "Worker Pool" do diagrama de deployment do M2), em **Pipes and Filters**:
-os *filters* são rotas Apache Camel e os *pipes* são tópicos Apache Kafka.
+os *filters* são rotas Apache Camel e os *pipes* são tópicos Apache Kafka. Tem duas partes:
+
+1. **Ingestão GTFS** (Figura 12 do M2): recebe os feeds dos operadores, valida-os, corrige-os e entrega-os
+   ao motor de rotas (OTP2 do `Motor_Rotas_OTP2`).
+2. **Recolha de GPS**: lê as posições do simulador de GPS e publica-as no Kafka.
+
+## Ingestão GTFS
+
+    pasta de entrada (MAP simulado)
+      -> importacao-gtfs   -> map.gtfs.raw        (claim check: só a referência ao ZIP guardado em data/gtfs-raw)
+      -> extracao-gtfs     -> map.gtfs.extracted  (lotes de até 500 registos do mesmo ficheiro + FEED_END)
+      -> validacao-gtfs    -> map.gtfs.valid      (linhas más saem para map.gtfs.rejected, uma mensagem cada)
+      -> normalizacao-gtfs -> map.gtfs.normalized (formatos corrigidos e contados)
+      -> publicacao-gtfs   -> ZIP em OTP_DATA_DIR + manifesto-gtfs.json + build-config.json, estado em gtfs_feeds
+    erros: map.gtfs.rejected -> registo-erros-gtfs -> gtfs_rejections
+
+| Componente (fichas) | Rota | Lê de | Escreve em |
+|---|---|---|---|
+| Importação GTFS do MAP | `ImportacaoRoute` | pasta `data/inbox` | map.gtfs.raw |
+| Extração de Dados | `ExtracaoRoute` + `Extractor` | map.gtfs.raw | map.gtfs.extracted |
+| Validação de Dados | `ValidacaoRoute` + `Validator` | map.gtfs.extracted | map.gtfs.valid / map.gtfs.rejected |
+| Normalização de Dados | `NormalizacaoRoute` + `Normalizer` | map.gtfs.valid | map.gtfs.normalized |
+| Publicação no Motor de Rotas | `PublicacaoRoute` + `FeedPublisher` | map.gtfs.normalized | ZIP para o OTP2, gtfs_feeds |
+| Registo de Erros GTFS | `RegistoErrosRoute` | map.gtfs.rejected | gtfs_rejections |
+
+O nome do ZIP recebido é `FONTE-AAAA-MM-DD.zip`, em que FONTE é o feedId do motor de rotas
+(`TUB_BRAGA`, `GUIMABUS`, `CP`, `AVE`, `TUBA_BCL`, `CAV_L1`, `CAV_L2`, `MOBIAVE`). Ex.: `CP-2026-12-09.zip`.
+O feed publicado fica com o nome que o motor já usa para essa fonte (lido do `manifesto-gtfs.json` ou do
+`build-config.json`), ou `gtfs_FONTE.zip` se for uma fonte nova (e é acrescentada ao `build-config.json`).
+
+**Validação** (cada registo sozinho): campos obrigatórios, horas válidas (até 47:59:59), datas, inteiros,
+fusos horários, `route_type`, paragens dentro de Portugal continental. Aceita formatos que têm conserto.
+
+**Normalização** (o que antes se corrigia à mão nos ZIPs): `6:50:00` → `06:50:00`, `7:05` → `07:05:00`,
+`41,55` → `41.55`, `timepoint` `1.0` → `1`, `2026-12-09` → `20261209`, `#1a7f4b` → `1A7F4B`, cabeçalhos com
+espaços/maiúsculas/BOM, `routes.agency_id` vazio num feed com um só operador. Cada correção é contada.
+
+**Publicação** (só no FEED_END): confirma que chegaram todos os registos (senão FEED_INCOMPLETO), retira os
+registos órfãos (viagem sem linha ou calendário, horário sem viagem ou paragem: REFERENCIA_INEXISTENTE),
+e se mais de **5 %** dos registos ficaram de fora recusa o feed (MAIS_DE_5_POR_CENTO_INVALIDOS). Se estiver
+tudo bem, monta o ZIP (ficheiros validados + `shapes.txt`, `feed_info.txt`, `fare_*.txt`, ... intactos) e troca-o
+de uma vez (move atómico). **Um feed recusado nunca substitui o anterior.** Feed igual ao ativo (sha256) é
+ignorado; feed mais antigo do que o ativo é FEED_DESATUALIZADO; feed a meio há 30 min é FEED_INCOMPLETO.
+Erros técnicos (disco, base de dados) têm 3 novas tentativas (1 s, 5 s, 25 s) e depois ERRO_TECNICO.
+
+Testado com os 8 feeds do motor de rotas: todos **ACTIVE**, 0 registos retirados. No da AVE a Normalização
+fez ~83 000 correções (1 114 horas `6:50:00` e o `timepoint` `1.0` em todos os horários).
+
+Depois de publicar, o motor de rotas só usa o feed novo quando o grafo for reconstruído
+(`Motor_Rotas_OTP2`: `docker compose --profile build run --rm otp-build`, precisa de ~10 GB de RAM).
+
+| Variável | Para que serve | Por omissão |
+|---|---|---|
+| `GTFS_PIPELINE` | `on` ou `off` (off: só a recolha de GPS, sem base de dados) | `on` |
+| `GTFS_INBOX` | pasta de entrada dos feeds | `data/inbox` |
+| `GTFS_RAW` | cópia de cada ZIP recebido | `data/gtfs-raw` |
+| `GTFS_STAGING` | ficheiros de cada feed enquanto chega | `data/staging` |
+| `OTP_DATA_DIR` | onde o feed é publicado. Para atualizar o motor do grupo: `../Motor_Rotas_OTP2/data` | `data/otp` |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | PostgreSQL (tabelas da migração V7 do backend) | `localhost:5432/pentamove`, `pentamove` |
+
+Resultados: http://localhost:8080/api/gtfs/feeds e http://localhost:8080/api/gtfs/rejections.
+Feeds de exemplo para a demonstração: ver `samples/LEIA-ME.md`.
 
 ## Recolha de GPS (simulador do motor de rotas)
 
@@ -29,10 +90,13 @@ Cada mensagem de `map.gps.positions` tem: `vehicleId`, `operator`, `operatorName
 
 ## Correr no PC
 
-1. Na raiz do repositório: `docker compose up -d` (Kafka). Para ver as mensagens:
-   `docker compose --profile tools up -d` → http://localhost:8085.
-2. Simulador ligado: em `Motor_Rotas_OTP2`, `docker compose up -d gps-simulator` (porta 18081).
+1. Na raiz do repositório: `docker compose up -d` (PostgreSQL + Kafka) e o backend a correr (cria as tabelas, V7).
+   Para ver as mensagens: `docker compose --profile tools up -d` → http://localhost:8085.
+2. Simulador ligado (para a recolha de GPS): em `Motor_Rotas_OTP2`, `docker compose up -d gps-simulator` (porta 18081).
 3. Nesta pasta: `.\mvnw.cmd compile exec:java` (Windows) ou `./mvnw compile exec:java`.
+4. Copiar um feed de `samples/` para `data/inbox/`.
+
+Só a recolha de GPS, sem base de dados: `$env:GTFS_PIPELINE="off"` antes do passo 3.
 
 Demonstração (PowerShell), a começar às 8h30 e 10× mais rápida:
 
@@ -42,6 +106,6 @@ De 5 em 5 s aparece no log, por exemplo: `recolha-gps 2026-12-09T08:31:17 (DEMO)
 
 Se o simulador estiver desligado, o pipeline avisa uma vez e continua a tentar (não pára).
 
-Em contentor: `docker compose --profile app up -d --build` na raiz (usa `host.docker.internal:18081`).
+Em contentor: `docker compose --profile app up -d --build` na raiz (usa `host.docker.internal:18081`; a pasta de entrada é `pipeline/data/inbox`).
 
-Testes: `.\mvnw.cmd test` (variáveis, relógio simulado e validação das posições).
+Testes: `.\mvnw.cmd test` (CSV, Validação, Normalização, Extração, Publicação com os feeds de `samples/`, e recolha de GPS).

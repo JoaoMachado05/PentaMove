@@ -80,17 +80,29 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
 
-  # Pipeline Camel (Pipes and Filters): recolhe as posições do simulador de GPS do Motor_Rotas_OTP2
-  # (porta 18081 no PC) e publica-as no Kafka (map.gps.positions). Ver pipeline/README.md.
+  # Pipeline Camel (Pipes and Filters), ver pipeline/README.md:
+  #  - ingestão GTFS: feeds em pipeline/data/inbox -> validados e normalizados -> pipeline/data/otp (para o OTP2)
+  #  - recolha de GPS: posições do simulador do Motor_Rotas_OTP2 (porta 18081 no PC) -> map.gps.positions
   pipeline:
     build: ./pipeline
     container_name: pentamove-pipeline
     profiles: ["app"]
     depends_on:
+      postgres:
+        condition: service_healthy
       kafka:
         condition: service_started
+      backend:
+        condition: service_started   # o backend cria as tabelas gtfs_feeds e gtfs_rejections (V7)
     environment:
       KAFKA_BROKERS: kafka:29092
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pentamove}
+      DB_USER: ${POSTGRES_USER:-pentamove}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
+      GTFS_INBOX: /data/inbox
+      GTFS_RAW: /data/gtfs-raw
+      GTFS_STAGING: /data/staging
+      OTP_DATA_DIR: /data/otp
       GPS_SIMULATOR_URL: ${GPS_SIMULATOR_URL:-http://host.docker.internal:18081}
       GPS_SIMULATION_MODE: ${GPS_SIMULATION_MODE:-live}
       GPS_SIMULATION_INTERVAL_MS: ${GPS_SIMULATION_INTERVAL_MS:-5000}
@@ -98,6 +110,8 @@ services:
       GPS_SIMULATION_SPEED: ${GPS_SIMULATION_SPEED:-10}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - ./pipeline/data:/data
 
 volumes:
   postgres-data:

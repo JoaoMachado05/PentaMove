@@ -3,6 +3,13 @@ package pt.pentamove.pipeline;
 /** Tópicos Kafka (pipes) do pipeline. */
 public final class Topics {
 
+    /** Ingestão GTFS (os cinco pipes da Figura 12 do M2). */
+    public static final String RAW = "map.gtfs.raw";
+    public static final String EXTRACTED = "map.gtfs.extracted";
+    public static final String VALID = "map.gtfs.valid";
+    public static final String NORMALIZED = "map.gtfs.normalized";
+    public static final String REJECTED = "map.gtfs.rejected";
+
     /** Recolha de GPS (simulador): posições válidas e posições com dados avariados. */
     public static final String GPS_POSITIONS = "map.gps.positions";
     public static final String GPS_REJECTED = "map.gps.rejected";
