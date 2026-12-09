@@ -40,6 +40,7 @@ public class PublicacaoRoute extends PipelineRoute {
 
         from(consume(Topics.NORMALIZED))
                 .routeId(routeName())
+                .filter(this::currentFormat)
                 .process(e -> {
                     ObjectNode msg = remember(e);
                     List<String> rejections = new ArrayList<>();

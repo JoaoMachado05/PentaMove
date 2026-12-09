@@ -30,6 +30,7 @@ public class ExtracaoRoute extends PipelineRoute {
 
         from(consume(Topics.RAW))
                 .routeId(routeName())
+                .filter(this::currentFormat)
                 .process(this::open)
                 .split(body()).streaming()
                     .process(e -> e.getIn().setBody(Messages.write(e.getIn().getBody(com.fasterxml.jackson.databind.node.ObjectNode.class))))

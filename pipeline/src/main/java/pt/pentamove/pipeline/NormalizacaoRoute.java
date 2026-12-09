@@ -25,6 +25,7 @@ public class NormalizacaoRoute extends PipelineRoute {
 
         from(consume(Topics.VALID))
                 .routeId(routeName())
+                .filter(this::currentFormat)
                 .process(e -> {
                     ObjectNode msg = remember(e);
                     ObjectNode out = "FEED_END".equals(msg.path("type").asText()) ? msg : Batches.normalize(msg);

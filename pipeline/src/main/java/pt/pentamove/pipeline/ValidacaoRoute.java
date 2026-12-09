@@ -34,6 +34,7 @@ public class ValidacaoRoute extends PipelineRoute {
 
         from(consume(Topics.EXTRACTED))
                 .routeId(routeName())
+                .filter(this::currentFormat)
                 .process(this::validate)
                 .split(body())
                     .process(e -> {

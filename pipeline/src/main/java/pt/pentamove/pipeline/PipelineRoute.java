@@ -55,6 +55,27 @@ public abstract class PipelineRoute extends RouteBuilder {
         return msg;
     }
 
+    /**
+     * Mensagens de outra versão do formato (ex.: as que ficaram no Kafka de um protótipo anterior) são
+     * ignoradas com um aviso, em vez de darem erro: não fazem parte de nenhum feed que este pipeline conheça.
+     */
+    protected boolean currentFormat(Exchange exchange) {
+        try {
+            ObjectNode msg = Messages.parse(exchange.getIn().getBody(String.class));
+            String type = msg.path("type").asText();
+            boolean ok = msg.path("schemaVersion").asInt() == Messages.SCHEMA_VERSION
+                    && (sourceTopic().equals(Topics.RAW) ? msg.hasNonNull("zipPath") : type.equals("BATCH") || type.equals("FEED_END"));
+            if (!ok) {
+                logger.warn("{}: mensagem ignorada (formato antigo, schemaVersion {}) do feed {}", routeName(),
+                        msg.path("schemaVersion").asInt(), msg.path("feedId").asText());
+            }
+            return ok;
+        } catch (IllegalArgumentException e) {
+            logger.warn("{}: mensagem ignorada (não é JSON)", routeName());
+            return false;
+        }
+    }
+
     /** Liga o tratamento de erros comum. Chamar no início de configure(), antes de from(...). */
     protected void sendErrorsToRejected() {
         onException(PipelineException.class)
