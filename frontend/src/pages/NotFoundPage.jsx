@@ -1,14 +1,16 @@
 import { Link } from 'react-router'
+import { useI18n } from '../i18n/I18nProvider'
 
 function NotFoundPage() {
+  const { t } = useI18n()
   return (
     <div className="main-content">
       <section className="placeholder-card">
-        <p className="eyebrow">ERRO 404</p>
-        <h1>Página não encontrada</h1>
-        <p>O endereço que abriste não existe.</p>
+        <p className="eyebrow">{t('notFound.kicker')}</p>
+        <h1>{t('notFound.title')}</h1>
+        <p>{t('notFound.text')}</p>
         <Link className="placeholder-link" to="/">
-          Voltar ao início
+          {t('notFound.back')}
         </Link>
       </section>
     </div>

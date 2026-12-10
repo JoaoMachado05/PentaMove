@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router'
 import Header from '../components/Header'
+import { useI18n } from '../i18n/I18nProvider'
 import '../styles/Layout.css'
 
 /**
@@ -7,6 +8,7 @@ import '../styles/Layout.css'
  * (<Outlet />) e o rodapé em baixo. As páginas NÃO devem incluir o Header.
  */
 function AppLayout() {
+  const { t } = useI18n()
   return (
     <div className="app">
       <Header />
@@ -17,7 +19,7 @@ function AppLayout() {
 
       <footer className="page-footer">
         <span>© 2026 PentaMove</span>
-        <span>Uma viagem. Vários transportes. Uma só plataforma.</span>
+        <span>{t('footer.tagline')}</span>
       </footer>
     </div>
   )

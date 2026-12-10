@@ -1,7 +1,9 @@
 
+import { modeKey, useI18n } from '../i18n/I18nProvider'
 import '../styles/TripSummary.css'
 
 function TripSummary({ trip }) {
+  const { t, money } = useI18n()
   const selectedTrip = trip ?? {
     origin: 'Braga',
     destination: 'Viana do Castelo',
@@ -50,11 +52,7 @@ const totalPrice =
 
   const operators = [...new Set(segments.map((segment) => segment.operator))]
 
-  const formatPrice = (price) =>
-    Number(price).toLocaleString('pt-PT', {
-      style: 'currency',
-      currency: 'EUR',
-    })
+  const formatPrice = (price) => money(price)
 
   const getOperatorClass = (operator) => {
     const normalizedOperator = String(operator).toLowerCase()
@@ -70,7 +68,7 @@ const totalPrice =
       <section className="trip-card">
         <div className="trip-heading">
           <div>
-            <p className="eyebrow">RESUMO DA VIAGEM</p>
+            <p className="eyebrow">{t('summary.kicker')}</p>
 
             <h2>
               {selectedTrip.origin}
@@ -81,14 +79,14 @@ const totalPrice =
             </h2>
 
             <p className="trip-subtitle">
-              {segments.length} {segments.length === 1 ? 'percurso' : 'percursos'}
+              {segments.length === 1 ? t('summary.legs1') : t('summary.legsN', { n: segments.length })}
               {' · '}
-              {operators.length} {operators.length === 1 ? 'operador' : 'operadores'}
+              {operators.length === 1 ? t('summary.operators1') : t('summary.operatorsN', { n: operators.length })}
             </p>
           </div>
 
           <span className="trip-badge">
-            ↗ {operators.length > 1 ? 'Multimodal' : 'Direto'}
+            ↗ {operators.length > 1 ? t('summary.multimodal') : t('summary.direct')}
           </span>
         </div>
 
@@ -96,7 +94,7 @@ const totalPrice =
           <div className="route-track">
             <div className="route-point">
               <span className="route-dot start-dot" />
-              <span>Partida</span>
+              <span>{t('summary.departure')}</span>
             </div>
 
             {segments.map((segment, index) => (
@@ -109,7 +107,7 @@ const totalPrice =
             {segments.length > 1 && (
               <div className="route-point connection-point">
                 <span className="route-dot connection-dot" />
-                <span>Ligação</span>
+                <span>{t('summary.connection')}</span>
               </div>
             )}
 
@@ -117,34 +115,34 @@ const totalPrice =
 
             <div className="route-point destination-point">
               <span className="route-dot end-dot" />
-              <span>Destino</span>
+              <span>{t('summary.destination')}</span>
             </div>
           </div>
 
           <div className="route-locations">
             <div>
               <strong>{selectedTrip.origin}</strong>
-              <span>Origem</span>
+              <span>{t('summary.origin')}</span>
             </div>
 
             {segments.length > 1 && (
               <div className="route-middle">
                 <strong>
-                  {selectedTrip.connection ?? 'Transbordo'}
+                  {selectedTrip.connection ?? t('summary.transfer')}
                 </strong>
-                <span>Ligação</span>
+                <span>{t('summary.connection')}</span>
               </div>
             )}
 
             <div className="route-destination">
               <strong>{selectedTrip.destination}</strong>
-              <span>Destino final</span>
+              <span>{t('summary.finalDestination')}</span>
             </div>
           </div>
         </div>
 
         <div className="trip-section">
-          <h3>Discriminação dos transportes</h3>
+          <h3>{t('summary.breakdown')}</h3>
 
           <div className="legs-list">
             {segments.map((segment, index) => (
@@ -160,7 +158,7 @@ const totalPrice =
 
                 <div className="leg-info">
                   <strong>
-                    {segment.name ?? segment.operator}
+                    {segment.mode ? `${t(modeKey(segment.mode))} ${segment.operator}` : (segment.name ?? segment.operator)}
                   </strong>
 
                   <span>
@@ -171,9 +169,9 @@ const totalPrice =
 
                 <strong className="leg-price">
                   {segment.mode === 'A pé'
-                    ? 'Gratuito'
+                    ? t('summary.free')
                     : segment.price == null
-                      ? 'Preço por confirmar'
+                      ? t('home.priceTbc')
                       : formatPrice(Number(segment.price))}
                 </strong>
               </div>
@@ -183,16 +181,15 @@ const totalPrice =
 
         <div className="trip-total">
           <div>
-            <strong>Total da viagem</strong>
+            <strong>{t('summary.total')}</strong>
             <span>
-              Inclui {segments.length}{' '}
-              {segments.length === 1 ? 'percurso' : 'percursos'}
+              {segments.length === 1 ? t('summary.includes1') : t('summary.includesN', { n: segments.length })}
             </span>
           </div>
 
           <strong className="total-price">
             {totalPrice == null
-              ? 'Preço por confirmar'
+              ? t('home.priceTbc')
               : formatPrice(totalPrice)}
           </strong>
         </div>
@@ -204,16 +201,11 @@ const totalPrice =
         </div>
 
         <div>
-          <h3>Emissão dos teus bilhetes</h3>
+          <h3>{t('summary.ticketsTitle')}</h3>
 
-          <p>
-            Os bilhetes dos operadores selecionados ficarão disponíveis
-            após a confirmação do pagamento e a emissão bem-sucedida.
-          </p>
+          <p>{t('summary.ticketsText')}</p>
 
-          <p className="ticket-info-secondary">
-            Poderás consultar os títulos de transporte na tua área de bilhetes.
-          </p>
+          <p className="ticket-info-secondary">{t('summary.ticketsText2')}</p>
         </div>
       </section>
     </div>

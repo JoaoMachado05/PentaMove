@@ -2,20 +2,20 @@ import { Link, useLocation } from 'react-router'
 import StepIndicator from '../components/StepIndicator'
 import TripSummary from '../components/TripSummary'
 import PaymentForm from '../components/PaymentForm'
+import { useI18n } from '../i18n/I18nProvider'
 import '../styles/CheckoutPage.css'
 
 function CheckoutPage() {
   const location = useLocation()
   const selectedTrip = location.state?.trip
-
-  console.log('Viagem recebida no checkout:', selectedTrip)
+  const { t } = useI18n()
 
   if (!selectedTrip) {
     return (
       <div className="main-content">
-        <h1>Nenhuma viagem selecionada</h1>
-        <p>Volta à página de viagens e escolhe um percurso.</p>
-        <Link to="/">Ver viagens</Link>
+        <h1>{t('checkout.none')}</h1>
+        <p>{t('checkout.noneText')}</p>
+        <Link to="/">{t('checkout.seeTrips')}</Link>
       </div>
     )
   }
@@ -23,20 +23,18 @@ function CheckoutPage() {
   return (
     <div className="main-content">
       <div className="breadcrumb">
-        <Link to="/">Viagens</Link>
+        <Link to="/">{t('nav.trips')}</Link>
         <span className="breadcrumb-separator">/</span>
-        <strong>Pagamento</strong>
+        <strong>{t('checkout.payment')}</strong>
       </div>
 
       <section className="intro">
         <div className="intro-copy">
-          <p className="eyebrow">A TUA PRÓXIMA VIAGEM</p>
+          <p className="eyebrow">{t('checkout.kicker')}</p>
 
-          <h1>Está quase, {selectedTrip.passengerName ?? 'Ana'}.</h1>
+          <h1>{t('checkout.almost', { name: selectedTrip.passengerName ?? 'Ana' })}</h1>
 
-          <p className="subtitle">
-            Confirma os detalhes e finaliza a tua compra.
-          </p>
+          <p className="subtitle">{t('checkout.subtitle')}</p>
         </div>
 
         <StepIndicator />

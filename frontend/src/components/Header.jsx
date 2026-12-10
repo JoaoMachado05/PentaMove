@@ -1,26 +1,28 @@
 import { Link, NavLink, useLocation } from 'react-router'
+import { LANGUAGES, useI18n } from '../i18n/I18nProvider'
 import '../styles/Header.css'
 
 const links = [
-  { to: '/', label: 'Viagens', end: true },
-  { to: '/bilhetes', label: 'Bilhetes' },
-  { to: '/perfil', label: 'Perfil' },
+  { to: '/', key: 'nav.trips', end: true },
+  { to: '/bilhetes', key: 'nav.tickets' },
+  { to: '/perfil', key: 'nav.profile' },
 ]
 
 function Header() {
   const { pathname } = useLocation()
+  const { t, lang, setLang } = useI18n()
   const isCheckout = pathname.startsWith('/pagamento')
 
   return (
     <header className="topbar">
-      <Link className="brand" to="/" aria-label="PentaMove início">
+      <Link className="brand" to="/" aria-label={t('nav.home')}>
         <span className="brand-icon">P</span>
         <span>
           Penta<span className="brand-light">Move</span>
         </span>
       </Link>
 
-      <nav className="main-nav" aria-label="Navegação principal">
+      <nav className="main-nav" aria-label={t('nav.main')}>
         {links.map((link) => (
           <NavLink
             key={link.to}
@@ -28,7 +30,7 @@ function Header() {
             end={link.end}
             className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
           >
-            {link.label}
+            {t(link.key)}
           </NavLink>
         ))}
       </nav>
@@ -37,9 +39,25 @@ function Header() {
         {isCheckout && (
           <span className="secure-label">
             <span aria-hidden="true">✓</span>
-            Compra segura
+            {t('nav.secure')}
           </span>
         )}
+
+        <div className="lang-switch" role="group" aria-label={t('nav.language')}>
+          {LANGUAGES.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              className={l.code === lang ? 'lang-option active' : 'lang-option'}
+              aria-pressed={l.code === lang}
+              title={l.name}
+              lang={l.locale}
+              onClick={() => setLang(l.code)}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
 
         <Link className="user-link" to="/perfil">
           <div className="avatar">A</div>

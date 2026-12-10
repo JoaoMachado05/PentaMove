@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import '../styles/HomePage.css'
 import { searchRoutes } from '../services/routeService'
 import { createReservation } from '../services/reservationService'
+import { modeKey, useI18n } from '../i18n/I18nProvider'
 
 /**
  * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
@@ -21,11 +22,7 @@ const OPERATORS = [
   { code: 'CP', name: 'CP – Comboios de Portugal', type: 'Comboio' },
 ]
 
-const STEPS = [
-  { n: '1', title: 'Planeia', text: 'Compara percursos de vários operadores numa só pesquisa.' },
-  { n: '2', title: 'Paga uma vez', text: 'Um único pagamento, mesmo com autocarro e comboio.' },
-  { n: '3', title: 'Viaja', text: 'Os bilhetes ficam no telemóvel, também sem rede.' },
-]
+const STEPS = ['1', '2', '3']
 
 function today() {
   return new Date().toISOString().slice(0, 10)
@@ -33,9 +30,9 @@ function today() {
 
 // Em vez de uma hora exata, o passageiro escolhe um período e vê todas as viagens que partem nele.
 const PERIODS = [
-  { id: 'manha', label: 'Manhã (6h–12h)', start: '06:00', end: '12:00' },
-  { id: 'tarde', label: 'Tarde (12h–18h)', start: '12:00', end: '18:00' },
-  { id: 'noite', label: 'Noite (18h–24h)', start: '18:00', end: '23:59' },
+  { id: 'manha', start: '06:00', end: '12:00' },
+  { id: 'tarde', start: '12:00', end: '18:00' },
+  { id: 'noite', start: '18:00', end: '23:59' },
 ]
 
 function currentPeriod() {
@@ -59,18 +56,18 @@ function searchInterval(date, periodId) {
   return { period, start, end: period.end, minutes: minutesOf(period.end) - minutesOf(start) }
 }
 
-function formatPrice(value) {
-  return value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
-}
-
 function HomePage() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({
-    origin: 'Braga',
-    destination: 'Viana do Castelo',
-    date: today(),
-    period: currentPeriod(),
-  })
+  const location = useLocation()
+  const { t, money: formatPrice } = useI18n()
+  // Vindo do assistente ("Comprar o regresso"): a pesquisa já vem preenchida com a volta.
+  const returnTrip = location.state?.returnTrip
+  const [form, setForm] = useState(() => ({
+    origin: returnTrip?.origin ?? 'Braga',
+    destination: returnTrip?.destination ?? 'Viana do Castelo',
+    date: returnTrip?.date && returnTrip.date >= today() ? returnTrip.date : today(),
+    period: returnTrip?.period ?? currentPeriod(),
+  }))
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -91,23 +88,23 @@ function HomePage() {
   const destination = form.destination.trim()
 
   if (!origin || !destination) {
-    setError('Indica a origem e o destino.')
+    setError(t('home.error.places'))
     return
   }
 
   if (origin.toLocaleLowerCase('pt-PT') === destination.toLocaleLowerCase('pt-PT')) {
-    setError('A origem e o destino têm de ser diferentes.')
+    setError(t('home.error.same'))
     return
   }
 
   if (!form.date || !form.period) {
-    setError('Indica a data e o período de partida.')
+    setError(t('home.error.when'))
     return
   }
 
   const interval = searchInterval(form.date, form.period)
   if (interval.minutes <= 0) {
-    setError(`O período "${interval.period.label}" de hoje já terminou. Escolhe outro período ou outro dia.`)
+    setError(t('home.error.periodOver', { period: t(`home.period.${interval.period.id}`) }))
     return
   }
 
@@ -127,7 +124,7 @@ function HomePage() {
 
     setRoutes(results)
   } catch (err) {
-    setError(err.message || 'Não foi possível consultar o motor de rotas.')
+    setError(err.message || t('home.error.engine'))
   } finally {
     setLoading(false)
   }
@@ -193,7 +190,7 @@ function HomePage() {
     } catch (err) {
       setChoosing({
         routeId: route.id,
-        error: err.message || 'Não foi possível reservar este percurso.',
+        error: err.message || t('home.error.reserve'),
         duplicate: err.code === 'VIAGEM_DUPLICADA',
       })
     }
@@ -203,64 +200,63 @@ function HomePage() {
     <div className="home">
       <section className="home-hero">
         <div className="home-hero-inner">
-          <p className="home-kicker">Pentágono Urbano · Minho</p>
+          <p className="home-kicker">{t('home.kicker')}</p>
           <h1>
-            Uma viagem. Vários transportes.
-            <span> Um só bilhete.</span>
+            {t('home.title1')}
+            <span>{t('home.title2')}</span>
           </h1>
-          <p className="home-lead">
-            Planeia, paga e viaja entre Braga, Barcelos, Guimarães, Famalicão e Viana do Castelo,
-            com autocarro e comboio no mesmo percurso.
-          </p>
+          <p className="home-lead">{t('home.lead')}</p>
         </div>
       </section>
 
       <div className="home-content">
+        {returnTrip && !routes && <p className="return-hint">↩ {t('home.returnTrip')}</p>}
+
         <form className="search-card" onSubmit={handleSearch} noValidate>
           <div className="search-places">
             <label className="search-field">
-              <span>De onde</span>
+              <span>{t('home.from')}</span>
               <input
                 list="pentamove-cities"
                 value={form.origin}
                 onChange={(e) => update('origin', e.target.value)}
-                placeholder="Origem"
+                placeholder={t('home.originPlaceholder')}
               />
             </label>
 
-            <button type="button" className="swap-button" onClick={swap} aria-label="Trocar origem e destino">
+            <button type="button" className="swap-button" onClick={swap} aria-label={t('home.swap')}>
               ⇄
             </button>
 
             <label className="search-field">
-              <span>Para onde</span>
+              <span>{t('home.to')}</span>
               <input
                 list="pentamove-cities"
                 value={form.destination}
                 onChange={(e) => update('destination', e.target.value)}
-                placeholder="Destino"
+                placeholder={t('home.destinationPlaceholder')}
               />
             </label>
           </div>
 
           <label className="search-field search-small">
-            <span>Data</span>
+            <span>{t('home.date')}</span>
             <input type="date" value={form.date} min={today()} onChange={(e) => update('date', e.target.value)} />
           </label>
 
           <label className="search-field search-small">
-            <span>Período de partida</span>
+            <span>{t('home.period')}</span>
             <select value={form.period} onChange={(e) => update('period', e.target.value)}>
               {PERIODS.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.label}
+                  {t(`home.period.${p.id}`)}
                 </option>
               ))}
             </select>
           </label>
 
           <button type="submit" className="search-button" disabled={loading}>
-            {loading ? 'A pesquisar percursos...' : 'Pesquisar viagens'}
+            {loading ? t('home.searching') : t('home.search')}
           </button>
 
           <datalist id="pentamove-cities">
@@ -276,18 +272,16 @@ function HomePage() {
           <section className="results" aria-live="polite">
             <div className="results-header">
               <div>
-                <p className="eyebrow">PERCURSOS DISPONÍVEIS</p>
+                <p className="eyebrow">{t('home.results')}</p>
                 <h2>
                   {form.origin} → {form.destination}
                 </h2>
               </div>
-              <span className="demo-badge">Motor de rotas OTP2</span>
+              <span className="demo-badge">{t('home.engine')}</span>
             </div>
 
             {routes.length === 0 && (
-              <p className="search-error">
-                Não há viagens neste período. Experimenta outro período ou outro dia.
-              </p>
+              <p className="search-error">{t('home.noResults')}</p>
             )}
 
             <ul className="route-list">
@@ -307,7 +301,7 @@ function HomePage() {
                           {index > 0 && <span className="leg-arrow">›</span>}
                           <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
                           <span className="leg-label">
-                            {leg.mode} · {leg.label}
+                            {t(modeKey(leg.mode))} · {leg.label}
                           </span>
                         </span>
                       ))}
@@ -315,17 +309,19 @@ function HomePage() {
                     <span className="route-meta">
                       {route.duration} ·{' '}
                       {route.transfers === 0
-                      ? 'direto'
-                      : `${route.transfers} transbordo${route.transfers === 1 ? '' : 's'}`}
+                        ? t('home.direct')
+                        : route.transfers === 1
+                          ? t('home.transfers1')
+                          : t('home.transfersN', { n: route.transfers })}
                     </span>
                   </div>
 
                   <div className="route-action">
                     <strong className="route-price">
                       {route.price == null
-                        ? 'Preço por confirmar'
+                        ? t('home.priceTbc')
                         : route.fareType === 'SIMULADA'
-                          ? `${formatPrice(route.price)} · Simulado`
+                          ? `${formatPrice(route.price)} · ${t('home.simulated')}`
                           : formatPrice(route.price)}
                     </strong>
                     <button
@@ -335,10 +331,10 @@ function HomePage() {
                       onClick={() => handleChoose(route)}
                     >
                       {route.price == null
-                        ? 'Tarifa por integrar'
+                        ? t('home.fareMissing')
                         : choosing.routeId === route.id && !choosing.error
-                          ? 'A reservar…'
-                          : 'Escolher'}
+                          ? t('home.reserving')
+                          : t('home.choose')}
                     </button>
                     {choosing.routeId === route.id && choosing.error && !choosing.duplicate && (
                       <span className="choose-error">{choosing.error}</span>
@@ -347,13 +343,13 @@ function HomePage() {
 
                   {choosing.routeId === route.id && choosing.duplicate && (
                     <div className="duplicate-warning" role="alert">
-                      <p>{choosing.error} Queres comprar outra?</p>
+                      <p>{choosing.error} {t('home.duplicateAsk')}</p>
                       <div className="duplicate-actions">
                         <button type="button" className="choose-button" onClick={() => navigate('/bilhetes')}>
-                          Ver os meus bilhetes
+                          {t('home.seeTickets')}
                         </button>
                         <button type="button" className="buy-anyway" onClick={() => handleChoose(route, true)}>
-                          Comprar na mesma
+                          {t('home.buyAnyway')}
                         </button>
                       </div>
                     </div>
@@ -365,26 +361,26 @@ function HomePage() {
         )}
 
         <section className="how-it-works">
-          {STEPS.map((step) => (
-            <div key={step.n} className="how-step">
-              <span className="how-number">{step.n}</span>
+          {STEPS.map((n) => (
+            <div key={n} className="how-step">
+              <span className="how-number">{n}</span>
               <div>
-                <h3>{step.title}</h3>
-                <p>{step.text}</p>
+                <h3>{t(`home.step${n}.title`)}</h3>
+                <p>{t(`home.step${n}.text`)}</p>
               </div>
             </div>
           ))}
         </section>
 
         <section className="operators">
-          <p className="eyebrow">OPERADORES INTEGRADOS</p>
+          <p className="eyebrow">{t('home.operators')}</p>
           <ul className="operator-list">
             {OPERATORS.map((operator) => (
               <li key={operator.code} className="operator-item">
                 <span className={`leg-badge ${operator.code.toLowerCase()}`}>{operator.code}</span>
                 <div>
                   <strong>{operator.name}</strong>
-                  <span>{operator.type}</span>
+                  <span>{t(modeKey(operator.type))}</span>
                 </div>
               </li>
             ))}

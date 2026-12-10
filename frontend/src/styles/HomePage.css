@@ -514,3 +514,14 @@
 .buy-anyway:hover {
   background: var(--green-hover);
 }
+
+/* Viagem de regresso vinda do assistente */
+.return-hint {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #cfe7da;
+  border-radius: 12px;
+  background: #f1faf5;
+  color: #0b6b3d;
+  font-weight: 600;
+}

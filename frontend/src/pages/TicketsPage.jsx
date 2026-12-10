@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
 import { cancelTrip, clearHistory, getMyTickets, validateTicket } from '../services/ticketService'
+import { useI18n } from '../i18n/I18nProvider'
 import '../styles/TicketsPage.css'
 
 /**
@@ -9,22 +10,12 @@ import '../styles/TicketsPage.css'
  * Mostra os bilhetes por usar e o histórico, agrupados por reserva (viagem).
  */
 
-const STATUS_LABEL = {
-  VALIDO: 'Válido',
-  UTILIZADO: 'Utilizado',
-  ANULADO: 'Anulado',
+function formatDate(iso, locale) {
+  return new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-function formatPrice(value) {
-  return Number(value).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
-}
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' })
-}
-
-function formatDateTime(iso) {
-  return new Date(iso).toLocaleString('pt-PT', {
+function formatDateTime(iso, locale) {
+  return new Date(iso).toLocaleString(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -62,15 +53,16 @@ function groupByReservation(tickets) {
  * Vê todos os bilhetes da reserva (não só os do separador), para uma viagem a meio não aparecer como concluída.
  */
 function tripLabel(trip, allTickets) {
-  if (trip.status === 'CANCELADA') return { text: 'Viagem cancelada', className: 'anulado' }
+  if (trip.status === 'CANCELADA') return { key: 'tickets.tripCancelled', className: 'anulado' }
   const reservationTickets = allTickets.filter((ticket) => ticket.reservationId === trip.reservationId)
   if (reservationTickets.every((ticket) => ticket.status === 'UTILIZADO')) {
-    return { text: 'Viagem concluída', className: 'utilizado' }
+    return { key: 'tickets.tripDone', className: 'utilizado' }
   }
   return null
 }
 
 function TicketsPage() {
+  const { t, money: formatPrice, locale } = useI18n()
   const [state, setState] = useState({ loading: true, error: '', tickets: [], offline: false, savedAt: null })
   const [tab, setTab] = useState('valid')
   const [openTicket, setOpenTicket] = useState(null)
@@ -127,9 +119,7 @@ function TicketsPage() {
     try {
       const result = await cancelTrip(reservationId)
       setCancelling({ reservationId: null, busy: false, error: '' })
-      setNotice(
-        `Viagem cancelada. Os bilhetes foram anulados e ${formatPrice(result.refundedAmount)} foram devolvidos (simulação).`,
-      )
+      setNotice(t('tickets.cancelledNotice', { total: formatPrice(result.refundedAmount) }))
       reload()
     } catch (error) {
       setCancelling({ reservationId, busy: false, error: error.message })
@@ -142,7 +132,7 @@ function TicketsPage() {
     try {
       await clearHistory()
       setClearing({ confirm: false, busy: false, error: '' })
-      setNotice('Histórico limpo.')
+      setNotice(t('tickets.cleared'))
       reload()
     } catch (error) {
       setClearing({ confirm: true, busy: false, error: error.message })
@@ -183,14 +173,12 @@ function TicketsPage() {
     <div className="main-content tickets-page">
       <section className="tickets-intro">
         <div>
-          <p className="eyebrow">ÁREA DO PASSAGEIRO</p>
-          <h1>Os meus bilhetes</h1>
-          <p className="tickets-subtitle">
-            Mostra o QR code ao validador quando entrares. Funciona mesmo sem rede.
-          </p>
+          <p className="eyebrow">{t('tickets.kicker')}</p>
+          <h1>{t('tickets.title')}</h1>
+          <p className="tickets-subtitle">{t('tickets.subtitle')}</p>
         </div>
 
-        <div className="tickets-tabs" role="tablist" aria-label="Filtrar bilhetes">
+        <div className="tickets-tabs" role="tablist" aria-label={t('tickets.filter')}>
           <button
             type="button"
             role="tab"
@@ -198,7 +186,7 @@ function TicketsPage() {
             className={tab === 'valid' ? 'tab active' : 'tab'}
             onClick={() => setTab('valid')}
           >
-            Por usar <span className="tab-count">{validTickets.length}</span>
+            {t('tickets.tabValid')} <span className="tab-count">{validTickets.length}</span>
           </button>
           <button
             type="button"
@@ -207,7 +195,7 @@ function TicketsPage() {
             className={tab === 'history' ? 'tab active' : 'tab'}
             onClick={() => setTab('history')}
           >
-            Histórico <span className="tab-count">{historyTickets.length}</span>
+            {t('tickets.tabHistory')} <span className="tab-count">{historyTickets.length}</span>
           </button>
         </div>
       </section>
@@ -215,7 +203,7 @@ function TicketsPage() {
       {notice && (
         <div className="tk-notice" role="status">
           <span>{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Fechar aviso">
+          <button type="button" onClick={() => setNotice('')} aria-label={t('tickets.closeNotice')}>
             ✕
           </button>
         </div>
@@ -223,10 +211,10 @@ function TicketsPage() {
 
       {state.offline && (
         <div className="offline-banner" role="status">
-          <strong>Sem ligação ao servidor.</strong> A mostrar os bilhetes guardados no dispositivo
-          {state.savedAt ? ` (atualizados a ${formatDateTime(state.savedAt)})` : ''}.
+          <strong>{t('tickets.offline')}</strong> {t('tickets.offlineText')}
+          {state.savedAt ? t('tickets.offlineSaved', { when: formatDateTime(state.savedAt, locale) }) : ''}.
           <button type="button" onClick={reload}>
-            Tentar de novo
+            {t('tickets.retry')}
           </button>
         </div>
       )}
@@ -241,10 +229,10 @@ function TicketsPage() {
       {!state.loading && state.error && (
         <div className="tickets-empty">
           <span className="empty-icon" aria-hidden="true">!</span>
-          <h2>Não foi possível carregar os bilhetes</h2>
+          <h2>{t('tickets.loadError')}</h2>
           <p>{state.error}</p>
           <button type="button" className="primary-action" onClick={reload}>
-            Tentar de novo
+            {t('tickets.retry')}
           </button>
         </div>
       )}
@@ -254,16 +242,16 @@ function TicketsPage() {
           <span className="empty-icon" aria-hidden="true">🎫</span>
           {tab === 'valid' ? (
             <>
-              <h2>Não tens bilhetes por usar</h2>
-              <p>Quando comprares uma viagem, os bilhetes aparecem aqui.</p>
+              <h2>{t('tickets.emptyValid')}</h2>
+              <p>{t('tickets.emptyValidText')}</p>
               <Link className="primary-action" to="/">
-                Pesquisar viagens
+                {t('tickets.search')}
               </Link>
             </>
           ) : (
             <>
-              <h2>Ainda não tens viagens no histórico</h2>
-              <p>Os bilhetes já utilizados ou anulados ficam guardados aqui.</p>
+              <h2>{t('tickets.emptyHistory')}</h2>
+              <p>{t('tickets.emptyHistoryText')}</p>
             </>
           )}
         </div>
@@ -273,29 +261,29 @@ function TicketsPage() {
         <div className="history-bar">
           {refunds.count > 0 ? (
             <div className="refund-summary">
-              <span className="refund-label">Total devolvido</span>
+              <span className="refund-label">{t('tickets.refunded')}</span>
               <strong>{formatPrice(refunds.total)}</strong>
               <span className="refund-count">
-                {refunds.count} {refunds.count === 1 ? 'viagem cancelada' : 'viagens canceladas'} · devolução simulada
+                {refunds.count === 1 ? t('tickets.cancelled1') : t('tickets.cancelledN', { n: refunds.count })} · {t('tickets.simRefund')}
               </span>
             </div>
           ) : (
-            <span className="refund-count">Viagens feitas e canceladas.</span>
+            <span className="refund-count">{t('tickets.doneAndCancelled')}</span>
           )}
 
           {clearing.confirm ? (
             <div className="clear-confirm">
-              <span>Os bilhetes usados e anulados deixam de aparecer aqui. Limpar?</span>
+              <span>{t('tickets.clearAsk')}</span>
               <button
                 type="button"
                 className="ghost-action"
                 disabled={clearing.busy}
                 onClick={() => setClearing({ confirm: false, busy: false, error: '' })}
               >
-                Não
+                {t('tickets.no')}
               </button>
               <button type="button" className="danger-action" disabled={clearing.busy} onClick={handleClearHistory}>
-                {clearing.busy ? 'A limpar…' : 'Sim, limpar'}
+                {clearing.busy ? t('tickets.clearing') : t('tickets.yesClear')}
               </button>
               {clearing.error && <p className="tk-error">{clearing.error}</p>}
             </div>
@@ -306,7 +294,7 @@ function TicketsPage() {
               disabled={state.offline}
               onClick={() => setClearing({ confirm: true, busy: false, error: '' })}
             >
-              Limpar histórico
+              {t('tickets.clear')}
             </button>
           )}
         </div>
@@ -319,20 +307,23 @@ function TicketsPage() {
               <header className="trip-header">
                 <div>
                   {tab === 'history' && tripLabel(trip, state.tickets) && (
-                    <span className={`status-chip trip-chip ${tripLabel(trip, state.tickets).className}`}>{tripLabel(trip, state.tickets).text}</span>
+                    <span className={`status-chip trip-chip ${tripLabel(trip, state.tickets).className}`}>{t(tripLabel(trip, state.tickets).key)}</span>
                   )}
                   <h2>
                     {trip.origin} <span className="trip-arrow">→</span> {trip.destination}
                   </h2>
-                  {trip.departureAt && <p className="trip-departure">Partida {formatDateTime(trip.departureAt)}</p>}
+                  {trip.departureAt && <p className="trip-departure">{t('tickets.departure', { when: formatDateTime(trip.departureAt, locale) })}</p>}
                   <p>
-                    Reserva #{trip.reservationId} · comprada a {formatDate(trip.issuedAt)} ·{' '}
-                    {trip.tickets.length} {trip.tickets.length === 1 ? 'bilhete' : 'bilhetes'}
+                    {t('tickets.reservation', {
+                      id: trip.reservationId,
+                      date: formatDate(trip.issuedAt, locale),
+                      count: trip.tickets.length === 1 ? t('tickets.ticket1') : t('tickets.ticketN', { n: trip.tickets.length }),
+                    })}
                   </p>
                 </div>
                 <div className="tk-amount">
                   <strong className="tk-total">{formatPrice(trip.total)}</strong>
-                  {trip.status === 'CANCELADA' && <span className="tk-refunded">devolvidos</span>}
+                  {trip.status === 'CANCELADA' && <span className="tk-refunded">{t('tickets.refundedShort')}</span>}
                 </div>
               </header>
 
@@ -343,10 +334,10 @@ function TicketsPage() {
                       <div className="ticket-top">
                         <span className={`leg-badge ${ticket.operator.toLowerCase()}`}>{ticket.operator}</span>
                         <span className="ticket-transport">
-                          {ticket.transport === 'COMBOIO' ? 'Comboio' : 'Autocarro'} · troço {ticket.seq}
+                          {ticket.transport === 'COMBOIO' ? t('mode.train') : t('mode.bus')} · {t('tickets.leg', { n: ticket.seq })}
                         </span>
                         <span className={`status-chip ${ticket.status.toLowerCase()}`}>
-                          {STATUS_LABEL[ticket.status] ?? ticket.status}
+                          {t(`tickets.status.${ticket.status}`)}
                         </span>
                       </div>
 
@@ -355,7 +346,7 @@ function TicketsPage() {
                       </p>
                       <p className="ticket-meta">
                         {ticket.operatorName} · {formatPrice(ticket.amount)}
-                        {ticket.usedAt ? ` · validado a ${formatDateTime(ticket.usedAt)}` : ''}
+                        {ticket.usedAt ? t('tickets.validatedAt', { when: formatDateTime(ticket.usedAt, locale) }) : ''}
                       </p>
                     </div>
 
@@ -365,10 +356,10 @@ function TicketsPage() {
                       type="button"
                       className="ticket-qr"
                       onClick={() => openQr(ticket)}
-                      aria-label={`Mostrar o QR code do bilhete ${ticket.operator}`}
+                      aria-label={t('tickets.showQrAria', { operator: ticket.operator })}
                     >
                       <QRCodeSVG value={ticket.qrCode} size={76} />
-                      <span>Mostrar QR</span>
+                      <span>{t('tickets.showQr')}</span>
                     </button>
                   </li>
                 ))}
@@ -379,7 +370,7 @@ function TicketsPage() {
                   {cancelling.reservationId === trip.reservationId ? (
                     <div className="cancel-confirm">
                       <p>
-                        Cancelar esta viagem? Os bilhetes vão ser anulados e recebes {formatPrice(trip.total)} de volta.
+                        {t('tickets.cancelAsk', { total: formatPrice(trip.total) })}
                       </p>
                       {cancelling.error && <p className="tk-error">{cancelling.error}</p>}
                       <div className="cancel-buttons">
@@ -389,7 +380,7 @@ function TicketsPage() {
                           disabled={cancelling.busy}
                           onClick={() => setCancelling({ reservationId: null, busy: false, error: '' })}
                         >
-                          Não
+                          {t('tickets.no')}
                         </button>
                         <button
                           type="button"
@@ -397,7 +388,7 @@ function TicketsPage() {
                           disabled={cancelling.busy}
                           onClick={() => handleCancel(trip.reservationId)}
                         >
-                          {cancelling.busy ? 'A cancelar…' : 'Sim, cancelar viagem'}
+                          {cancelling.busy ? t('tickets.cancelling') : t('tickets.yesCancel')}
                         </button>
                       </div>
                     </div>
@@ -408,7 +399,7 @@ function TicketsPage() {
                       disabled={state.offline}
                       onClick={() => setCancelling({ reservationId: trip.reservationId, busy: false, error: '' })}
                     >
-                      Cancelar viagem
+                      {t('tickets.cancel')}
                     </button>
                   )}
                 </footer>
@@ -424,12 +415,12 @@ function TicketsPage() {
             className="qr-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="QR code do bilhete"
+            aria-label={t('tickets.qrDialog')}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="qr-dialog-top">
               <span className={`leg-badge ${openTicket.operator.toLowerCase()}`}>{openTicket.operator}</span>
-              <button type="button" className="qr-close" onClick={closeQr} aria-label="Fechar">
+              <button type="button" className="qr-close" onClick={closeQr} aria-label={t('tickets.close')}>
                 ✕
               </button>
             </div>
@@ -440,12 +431,12 @@ function TicketsPage() {
             <div className="qr-big">
               <QRCodeSVG value={openTicket.qrCode} size={232} />
             </div>
-            <p className="qr-ref">Ref. {openTicket.ticketId}</p>
-            <p className="qr-hint">Aproxima o ecrã do validador. Bilhete de demonstração, não válido para viajar.</p>
+            <p className="qr-ref">{t('tickets.ref', { id: openTicket.ticketId })}</p>
+            <p className="qr-hint">{t('tickets.qrHint')}</p>
 
             {validation.done ? (
               <p className="validation-ok" role="status">
-                ✓ Entrada autorizada. O bilhete passou a "Utilizado".
+                {t('tickets.validated')}
               </p>
             ) : (
               openTicket.status === 'VALIDO' && (
@@ -455,7 +446,7 @@ function TicketsPage() {
                   disabled={validation.busy || state.offline}
                   onClick={handleValidate}
                 >
-                  {validation.busy ? 'A validar…' : 'Simular validação no autocarro'}
+                  {validation.busy ? t('tickets.validating') : t('tickets.validate')}
                 </button>
               )
             )}
