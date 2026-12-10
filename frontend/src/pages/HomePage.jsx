@@ -31,6 +31,12 @@ function today() {
   return new Date().toISOString().slice(0, 10)
 }
 
+function nextHour() {
+  const d = new Date()
+  d.setHours(d.getHours() + 1, 0, 0, 0)
+  return d.toTimeString().slice(0, 5)
+}
+
 // Em vez de uma hora exata, o passageiro escolhe um período e vê todas as viagens que partem nele.
 const PERIODS = [
   { id: 'manha', label: 'Manhã (6h–12h)', start: '06:00', end: '12:00' },
@@ -69,7 +75,7 @@ function HomePage() {
     origin: 'Braga',
     destination: 'Viana do Castelo',
     date: today(),
-    period: currentPeriod(),
+    time: nextHour(),
   })
   const [routes, setRoutes] = useState(null)
   const [error, setError] = useState('')
@@ -100,16 +106,18 @@ function HomePage() {
     return
   }
 
-  if (!form.date || !form.period) {
-    setError('Indica a data e o período de partida.')
-    return
-  }
+  if (!form.date || !form.time) {
+  setError('Indica a data e a hora de partida.')
+  return
+}
 
-  const interval = searchInterval(form.date, form.period)
-  if (interval.minutes <= 0) {
-    setError(`O período "${interval.period.label}" de hoje já terminou. Escolhe outro período ou outro dia.`)
-    return
-  }
+if (
+  form.date === today() &&
+  form.time < new Date().toTimeString().slice(0, 5)
+) {
+  setError('A hora de partida já passou. Escolhe uma hora futura.')
+  return
+}
 
   setError('')
   setRoutes(null)
@@ -120,9 +128,6 @@ function HomePage() {
       ...form,
       origin,
       destination,
-      time: interval.start,
-      endTime: interval.end,
-      windowMinutes: interval.minutes,
     })
 
     setRoutes(results)
@@ -249,14 +254,13 @@ function HomePage() {
           </label>
 
           <label className="search-field search-small">
-            <span>Período de partida</span>
-            <select value={form.period} onChange={(e) => update('period', e.target.value)}>
-              {PERIODS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+            <span>Hora de partida</span>
+            <input
+              type="time"
+              value={form.time}
+              onChange={(e) => update('time', e.target.value)}
+              required
+            />
           </label>
 
           <button type="submit" className="search-button" disabled={loading}>
