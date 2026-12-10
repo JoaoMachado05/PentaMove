@@ -1,6 +1,41 @@
 
 import '../styles/TripSummary.css'
 
+const operatorLogos = new Map([
+  ['TUB', 'tub.png'],
+  ['TUB_BRAGA', 'tub.png'],
+  ['TRANSPORTES URBANOS DE BRAGA', 'tub.png'],
+  ['CP', 'cp.webp'],
+  ['GUIMABUS', 'guimabus.png'],
+  ['TUBA', 'tuba.png'],
+  ['TUBA_BCL', 'tuba.png'],
+  ['MOBIAVE', 'mobiave.svg'],
+  ['AVE', 'cimave.png'],
+  ['AVE MOBILIDADE', 'cimave.png'],
+  ['CAV_L1', 'cimcavado.png'],
+  ['CAV_L2', 'cimcavado.png'],
+  ['MOV CÁVADO', 'cimcavado.png'],
+  ['TRANSDEV & AVIC CÁVADO', 'cimcavado.png'],
+])
+
+function OperatorLogo({ segment }) {
+  const operator = String(segment.operator).trim()
+  const code = segment.operatorCode?.trim().toUpperCase()
+  const logo = segment.mode === 'A pé' ? undefined : operatorLogos.get(code) ?? operatorLogos.get(operator.toUpperCase())
+
+  if (logo) {
+    return (
+      <div className="operator-logo">
+        <img src={`/logos/${logo}`} alt={operator} />
+      </div>
+    )
+  }
+
+  const normalized = operator.toLowerCase()
+  const style = normalized.includes('tub') ? 'tub' : normalized.includes('cp') ? 'cp' : 'other'
+  return <div className={`operator-logo ${style}`}>{segment.operator}</div>
+}
+
 function TripSummary({ trip }) {
   const selectedTrip = trip ?? {
     origin: 'Braga',
@@ -55,15 +90,6 @@ const totalPrice =
       style: 'currency',
       currency: 'EUR',
     })
-
-  const getOperatorClass = (operator) => {
-    const normalizedOperator = String(operator).toLowerCase()
-
-    if (normalizedOperator.includes('tub')) return 'tub'
-    if (normalizedOperator.includes('cp')) return 'cp'
-
-    return 'other'
-  }
 
   return (
     <div className="trip-column">
@@ -152,11 +178,7 @@ const totalPrice =
                 className="leg"
                 key={segment.id ?? `${segment.operator}-${index}`}
               >
-                <div
-                  className={`operator-logo ${getOperatorClass(segment.operator)}`}
-                >
-                  {segment.operator}
-                </div>
+                <OperatorLogo segment={segment} />
 
                 <div className="leg-info">
                   <strong>

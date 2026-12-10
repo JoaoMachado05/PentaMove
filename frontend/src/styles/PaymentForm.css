@@ -67,16 +67,10 @@
 }
 
 .mbway-logo {
-  display: grid;
-  min-width: 58px;
+  flex: 0 0 58px;
+  width: 58px;
   height: 33px;
-  place-items: center;
-  padding: 0 5px;
-  border-radius: 5px;
-  background: #172b45;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
+  object-fit: contain;
 }
 
 .payment-option-text {
