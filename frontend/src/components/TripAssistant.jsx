@@ -102,9 +102,10 @@ function TripAssistant({ trip }) {
                 {place.why && <p className="ta-why">{place.why}</p>}
                 <p className="ta-desc">{place.description}</p>
                 {place.tip && <p className="ta-tip">💡 {place.tip}</p>}
+                {/* Pesquisa pelo nome: as coordenadas da lista são aproximadas (servem para o tempo a pé). */}
                 <a
                   className="ta-map"
-                  href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`}
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.name}, ${city}`)}`}
                   target="_blank"
                   rel="noreferrer"
                 >
