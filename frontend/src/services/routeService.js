@@ -24,36 +24,70 @@ function normalizeName(value) {
     .toLowerCase()
 }
 
+
 async function geocodeLocation(address) {
-  const city = CITY_CENTRES[normalizeName(address)]
-  if (city) {
-    return city
+  const query = address.trim()
+
+  const city = CITY_CENTRES[normalizeName(query)]
+  if (city) return city
+
+  const candidates = [query]
+
+  // Se existir código postal, tenta pesquisar só o código postal e a localidade.
+  const postalMatch = query.match(/\b\d{4}-\d{3}\s+[^,]+/)
+
+  if (postalMatch) {
+    candidates.push(postalMatch[0])
+    candidates.push(`${postalMatch[0]}, Portugal`)
   }
 
-  const response = await fetch(
-    `/api/geocoding/search?q=${encodeURIComponent(address.trim())}`
+  // Tenta também as partes finais da morada, que normalmente
+  // identificam a localidade.
+  const parts = query
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+
+  if (parts.length > 1) {
+    candidates.push(`${parts.slice(-2).join(', ')}, Portugal`)
+    candidates.push(`${parts[parts.length - 1]}, Portugal`)
+  }
+
+  const tried = new Set()
+
+  for (const candidate of candidates) {
+    if (tried.has(candidate.toLowerCase())) continue
+    tried.add(candidate.toLowerCase())
+
+    const response = await fetch(
+      `/api/geocoding/search?q=${encodeURIComponent(candidate)}`
+    )
+
+    if (!response.ok) {
+      throw new Error(
+        `Erro HTTP ${response.status} ao pesquisar a morada.`
+      )
+    }
+
+    const results = await response.json()
+
+    if (Array.isArray(results) && results.length > 0) {
+      const result = results[0]
+
+      return {
+        lat: result.latitude,
+        lon: result.longitude,
+        label: result.displayName,
+      }
+    }
+  }
+
+  throw new Error(
+    `Não foi encontrado o endereço "${address}". ` +
+    'Experimenta indicar a localidade ou o código postal.'
   )
-
-  if (!response.ok) {
-    throw new Error(
-      `Erro ${response.status} ao procurar o endereço "${address}".`
-    )
-  }
-
-  const results = await response.json()
-
-  if (!Array.isArray(results) || results.length === 0) {
-    throw new Error(
-      `Não foi encontrado o endereço "${address}". Experimenta indicar a localidade ou o código postal.`
-    )
-  }
-
-  return {
-    lat: results[0].latitude,
-    lon: results[0].longitude,
-    label: results[0].displayName,
-  }
 }
+
 
 
 const PLAN_QUERY = `
@@ -334,7 +368,7 @@ async function quoteFare(leg) {
  * Devolve-os por ordem de partida. O motor já esconde as opções que partem mais cedo para chegar
  * à mesma hora (não fazem sentido para o passageiro).
  */
-export async function searchRoutes({ origin, destination, date, time, windowMinutes = 120, endTime = null }) {
+export async function searchRoutes({ origin, destination, date, time, windowMinutes = 720, endTime = null }) {
   const [originCoordinates, destinationCoordinates] = await Promise.all([
     geocodeLocation(origin),
     geocodeLocation(destination),
