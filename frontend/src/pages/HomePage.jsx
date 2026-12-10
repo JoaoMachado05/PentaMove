@@ -9,10 +9,13 @@ const TripMapPicker = lazy(() => import('../components/TripMapPicker'))
 const CITIES = ['Braga', 'Barcelos', 'Guimarães', 'Vila Nova de Famalicão', 'Viana do Castelo']
 
 const OPERATORS = [
-  { code: 'TUB', name: 'Transportes Urbanos de Braga', type: 'Autocarro' },
-  { code: 'GUIMABUS', name: 'Guimabus', type: 'Autocarro' },
-  { code: 'TRANSDEV', name: 'Transdev', type: 'Autocarro' },
-  { code: 'CP', name: 'CP – Comboios de Portugal', type: 'Comboio' },
+  { logo: 'tub.png', name: 'Transportes Urbanos de Braga' },
+  { logo: 'guimabus.png', name: 'Guimabus' },
+  { logo: 'cp.webp', name: 'CP – Comboios de Portugal' },
+  { logo: 'tuba.png', name: 'Transportes Urbanos de Barcelos' },
+  { logo: 'mobiave.svg', name: 'MobiAve' },
+  { logo: 'cimave.png', name: 'CIM Ave' },
+  { logo: 'cimcavado.png', name: 'CIM Cavado' },
 ]
 
 const STEPS = [
@@ -365,18 +368,16 @@ if (
         </section>
 
         <section className="operators">
-          <p className="eyebrow">OPERADORES INTEGRADOS</p>
-          <ul className="operator-list">
-            {OPERATORS.map((operator) => (
-              <li key={operator.code} className="operator-item">
-                <span className={`leg-badge ${operator.code.toLowerCase()}`}>{operator.code}</span>
-                <div>
-                  <strong>{operator.name}</strong>
-                  <span>{operator.type}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <h2 className="eyebrow">OPERADORES INTEGRADOS</h2>
+          <div className="operator-window">
+            <ul className="operator-list">
+              {[...OPERATORS, ...OPERATORS].map(({ name, logo }, index) => (
+                <li key={index} aria-hidden={index >= OPERATORS.length || undefined}>
+                  <img src={`/logos/${logo}`} alt={index < OPERATORS.length ? name : ''} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       </div>
     </div>
