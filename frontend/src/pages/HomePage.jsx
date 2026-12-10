@@ -1,16 +1,10 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useNavigate } from 'react-router'
 import '../styles/HomePage.css'
 import { searchRoutes } from '../services/routeService'
 import { createReservation } from '../services/reservationService'
 
-/**
- * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
- *
- * O formulário e o aspeto estão feitos. Os percursos ainda são dados de demonstração
- * (DEMO_ROUTES): quando o motor de rotas estiver pronto, basta trocar a função
- * searchRoutes() por uma chamada à API, que devolva percursos com o mesmo formato.
- */
+const TripMapPicker = lazy(() => import('../components/TripMapPicker'))
 
 const CITIES = ['Braga', 'Barcelos', 'Guimarães', 'Vila Nova de Famalicão', 'Viana do Castelo']
 
@@ -37,34 +31,6 @@ function nextHour() {
   return d.toTimeString().slice(0, 5)
 }
 
-// Em vez de uma hora exata, o passageiro escolhe um período e vê todas as viagens que partem nele.
-const PERIODS = [
-  { id: 'manha', label: 'Manhã (6h–12h)', start: '06:00', end: '12:00' },
-  { id: 'tarde', label: 'Tarde (12h–18h)', start: '12:00', end: '18:00' },
-  { id: 'noite', label: 'Noite (18h–24h)', start: '18:00', end: '23:59' },
-]
-
-function currentPeriod() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'manha' : hour < 18 ? 'tarde' : 'noite'
-}
-
-function minutesOf(time) {
-  const [h, m] = time.split(':').map(Number)
-  return h * 60 + m
-}
-
-/** Início e fim da pesquisa. Se for hoje e o período já começou, começa agora. */
-function searchInterval(date, periodId) {
-  const period = PERIODS.find((p) => p.id === periodId) ?? PERIODS[0]
-  let start = period.start
-  if (date === today()) {
-    const now = new Date().toTimeString().slice(0, 5)
-    if (now > start) start = now
-  }
-  return { period, start, end: period.end, minutes: minutesOf(period.end) - minutesOf(start) }
-}
-
 function formatPrice(value) {
   return value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
 }
@@ -77,7 +43,8 @@ function HomePage() {
     date: today(),
     time: nextHour(),
   })
-  const [routes, setRoutes] = useState(null)
+  const [mapOpen, setMapOpen] = useState(false)
+  const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [choosing, setChoosing] = useState({ routeId: null, error: '', duplicate: false })
@@ -120,7 +87,7 @@ if (
 }
 
   setError('')
-  setRoutes(null)
+  setResult(null)
   setLoading(true)
 
   try {
@@ -130,7 +97,7 @@ if (
       destination,
     })
 
-    setRoutes(results)
+    setResult({ routes: results, origin, destination, date: form.date })
   } catch (err) {
     setError(err.message || 'Não foi possível consultar o motor de rotas.')
   } finally {
@@ -147,11 +114,11 @@ if (
   async function handleChoose(route, allowDuplicate = false) {
     setChoosing({ routeId: route.id, error: '', duplicate: false })
     try {
-      const departureAt = new Date(`${form.date}T${route.departure}:00`)
+      const departureAt = new Date(`${result.date}T${route.departure}:00`)
       const reservation = await createReservation({
         allowDuplicate,
-        origin: form.origin,
-        destination: form.destination,
+        origin: result.origin,
+        destination: result.destination,
         departureAt: Number.isNaN(departureAt.getTime()) ? null : departureAt.toISOString(),
         legs: route.legs
           .filter((leg) => leg.mode !== 'A pé')
@@ -170,8 +137,8 @@ if (
           trip: {
             id: route.id,
             reservationId: reservation.id,
-            origin: form.origin,
-            destination: form.destination,
+            origin: result.origin,
+            destination: result.destination,
             departure: route.departure,
             departureAt: reservation.departureAt,
             arrival: route.arrival,
@@ -267,6 +234,10 @@ if (
             {loading ? 'A pesquisar percursos...' : 'Pesquisar viagens'}
           </button>
 
+          <button type="button" className="map-toggle" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
+            Abrir mapa
+          </button>
+
           <datalist id="pentamove-cities">
             {CITIES.map((city) => (
               <option key={city} value={city} />
@@ -276,26 +247,39 @@ if (
           {error && <p className="search-error">{error}</p>}
         </form>
 
-        {routes && (
+        {mapOpen && (
+          <Suspense fallback={<p role="status">A abrir o mapa…</p>}>
+            <TripMapPicker origin={form.origin} destination={form.destination}
+              onClose={() => setMapOpen(false)}
+              onApply={(places) => {
+                setForm((current) => ({ ...current, ...places }))
+                setError('')
+                setMapOpen(false)
+              }}
+            />
+          </Suspense>
+        )}
+
+        {result && (
           <section className="results" aria-live="polite">
             <div className="results-header">
               <div>
                 <p className="eyebrow">PERCURSOS DISPONÍVEIS</p>
                 <h2>
-                  {form.origin} → {form.destination}
+                  {result.origin} → {result.destination}
                 </h2>
               </div>
               <span className="demo-badge">Motor de rotas OTP2</span>
             </div>
 
-            {routes.length === 0 && (
+            {result.routes.length === 0 && (
               <p className="search-error">
                 Não há viagens neste período. Experimenta outro período ou outro dia.
               </p>
             )}
 
             <ul className="route-list">
-              {routes.map((route) => (
+              {result.routes.map((route) => (
                 <li key={route.id} className="route-card">
                   <div className="route-times">
                     <strong>{route.departure}</strong>
