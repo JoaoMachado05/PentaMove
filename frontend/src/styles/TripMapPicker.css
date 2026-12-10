@@ -1,0 +1,64 @@
+.trip-map-dialog {
+  width: min(700px, calc(100% - 24px));
+  max-height: 92dvh;
+  padding: clamp(16px, 3vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text);
+}
+
+.trip-map-dialog::backdrop {
+  background: rgb(23 43 69 / 60%);
+}
+
+.trip-map-dialog h2 {
+  margin-bottom: 16px;
+}
+
+.trip-map-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.trip-map-fields button {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--navy);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.trip-map-fields button[aria-pressed='true'] {
+  border-color: var(--green);
+  background: #eaf5ef;
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.trip-map-fields span,
+.trip-map-hint {
+  font-size: 14px;
+}
+
+.trip-map-hint {
+  margin: 14px 0 8px;
+}
+
+.trip-map-canvas {
+  height: clamp(190px, 45dvh, 430px);
+  border-radius: 12px;
+  cursor: crosshair;
+}
+
+.trip-map-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}

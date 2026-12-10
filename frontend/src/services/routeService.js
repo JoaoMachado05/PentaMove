@@ -25,11 +25,21 @@ function normalizeName(value) {
 }
 
 
+export function knownCoordinates(address) {
+  const name = normalizeName(address)
+  if (Object.hasOwn(CITY_CENTRES, name)) return CITY_CENTRES[name]
+
+  const pair = address.trim().match(/^([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)$/)
+  if (!pair) return null
+  const lat = Number(pair[1])
+  const lon = Number(pair[2])
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null
+}
+
 async function geocodeLocation(address) {
   const query = address.trim()
-
-  const city = CITY_CENTRES[normalizeName(query)]
-  if (city) return city
+  const coordinates = knownCoordinates(query)
+  if (coordinates) return coordinates
 
   const candidates = [query]
 
@@ -373,6 +383,11 @@ export async function searchRoutes({ origin, destination, date, time, windowMinu
     geocodeLocation(origin),
     geocodeLocation(destination),
   ])
+
+  if (Number(originCoordinates.lat) === Number(destinationCoordinates.lat) &&
+      Number(originCoordinates.lon) === Number(destinationCoordinates.lon)) {
+    throw new Error('A origem e o destino têm de ser diferentes.')
+  }
 
   const variables = {
     origin: {
