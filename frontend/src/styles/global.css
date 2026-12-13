@@ -101,6 +101,10 @@ h3 {
   letter-spacing: 0.3px;
 }
 
+:is(.route-operator-logo, .operator-logo img, .ticket-operator-logo)[src$="/cp.webp"] {
+  scale: 0.8;
+}
+
 .leg-badge.tub {
   background: #e8eefb;
   color: #1d4ed8;

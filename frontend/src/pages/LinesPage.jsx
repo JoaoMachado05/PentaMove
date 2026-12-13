@@ -90,7 +90,7 @@ export default function LinesPage() {
         {!line && <option value="">Seleciona primeiro o operador</option>}
         {lines.map((l) => <option key={l.gtfsId} value={l.gtfsId}>{lineName(l)}</option>)}
       </Select>
-      <Select label="Sentido / variante" value={pattern?.code || ''} onChange={setPatternId} disabled={!pattern}>
+      <Select label="Sentido" value={pattern?.code || ''} onChange={setPatternId} disabled={!pattern}>
         {!pattern && <option value="">{patterns.loading ? 'A carregar…' : 'Sem percurso selecionado'}</option>}
         {patterns.data?.map((p, index) => <option value={p.code} key={p.code}>
           {index + 1} · {p.stops[0]?.name} → {p.headsign || p.stops.at(-1)?.name || p.name}
@@ -114,10 +114,12 @@ export default function LinesPage() {
         {trips.data?.length === 0 && <p>Sem circulações neste sentido para a data escolhida.</p>}
         {times.loading && <p role="status">A carregar horários por paragem…</p>}
         {times.data?.length === 0 && <p>Horários por paragem indisponíveis.</p>}
-        {stops?.length > 0 && <table><thead><tr><th>Paragem</th><th>Chegada</th><th>Partida</th></tr></thead>
+        {stops?.length > 0 && <table><thead><tr><th>Paragem</th><th>Hora</th></tr></thead>
           <tbody>{stops.map(({ stop, scheduledArrival, scheduledDeparture }, index) => <tr key={index}>
             <th scope="row"><small>{index + 1}</small> {stop.name}</th>
-            <td>{stopTime(scheduledArrival)}</td><td>{stopTime(scheduledDeparture)}</td>
+            <td>{stopTime(index === stops.length - 1
+              ? scheduledArrival ?? scheduledDeparture
+              : scheduledDeparture ?? scheduledArrival)}</td>
           </tr>)}</tbody>
         </table>}
       </section>
