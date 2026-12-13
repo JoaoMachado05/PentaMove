@@ -10,12 +10,40 @@ async function query(document, variables, signal) {
 }
 
 export function lineName(route) {
-  return [...new Set([route.shortName, route.longName].filter(Boolean))].join(' · ') || route.gtfsId
+  const name = [...new Set([route.shortName, route.longName].filter(Boolean))].join(' · ')
+  return [name, route.termini].filter(Boolean).join(' · ') || route.gtfsId
 }
 
 export async function loadLines(signal) {
-  const { routes } = await query('{ routes { gtfsId shortName longName agency { gtfsId name } } }', {}, signal)
-  return routes.sort((a, b) => lineName(a).localeCompare(lineName(b), 'pt', { numeric: true }))
+  const { routes, cpRoutes } = await query(`{
+    routes { gtfsId shortName longName agency { gtfsId name } }
+    cpRoutes: routes(feeds: ["CP"]) {
+      gtfsId
+      stops { lat lon }
+      patterns { stops { name } }
+    }
+  }`, {}, signal)
+
+  // Mesma área de cobertura usada pelo filtro GPS do pipeline.
+  const northernCpLines = new Map(cpRoutes
+    .filter(({ stops }) => stops.length && stops.every(({ lat, lon }) =>
+      lat >= 40.8 && lat <= 42.2 && lon >= -9.3 && lon <= -6.1))
+    .map(({ gtfsId, patterns }) => {
+      // Route.stops não segue a ordem da viagem. Usa a sequência de uma variante.
+      const stops = patterns.find((pattern) => pattern.stops.length >= 2)?.stops
+      const origin = stops?.[0]?.name
+      const destination = stops?.at(-1)?.name
+      return [gtfsId, origin && destination ? `${origin} → ${destination}` : gtfsId]
+    }))
+
+  return routes
+    .filter(({ gtfsId }) => !gtfsId.startsWith('CP:') || northernCpLines.has(gtfsId))
+    .map((route) => {
+      if (route.gtfsId.startsWith('CP:')) return { ...route, termini: northernCpLines.get(route.gtfsId) }
+      if (route.gtfsId.startsWith('GUIMABUS:')) return { ...route, agency: { ...route.agency, name: 'Guimabus' } }
+      return route
+    })
+    .sort((a, b) => lineName(a).localeCompare(lineName(b), 'pt', { numeric: true }))
 }
 
 export async function loadPatterns(signal, id) {
