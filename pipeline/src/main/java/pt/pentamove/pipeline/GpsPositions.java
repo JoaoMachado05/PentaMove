@@ -28,7 +28,18 @@ public final class GpsPositions {
      * Resultado de uma recolha: posições válidas, veículos rejeitados (dados avariados, já com o motivo)
      * e quantos ficaram de fora por estarem fora da região (ex.: comboios da CP no resto do país).
      */
-    public record Batch(List<ObjectNode> positions, List<ObjectNode> rejected, int outsideRegion) {
+    public record Batch(List<ObjectNode> positions, List<ObjectNode> rejected, int outsideRegion,
+                        LocalDateTime simulatedAt, String collectedAt, JsonNode operatorIds, int operatorCount) {
+        ObjectNode snapshot(long intervalMs) {
+            ObjectNode snapshot = Messages.JSON.createObjectNode();
+            snapshot.put("simulatedAt", simulatedAt.toString());
+            snapshot.put("collectedAt", collectedAt);
+            snapshot.put("intervalMs", intervalMs);
+            snapshot.set("operatorIds", operatorIds);
+            snapshot.put("operatorCount", operatorCount);
+            snapshot.set("vehicles", Messages.JSON.valueToTree(positions));
+            return snapshot;
+        }
     }
 
     public static Batch fromSimulator(String responseJson, LocalDateTime simulatedAt) {
@@ -58,7 +69,8 @@ public final class GpsPositions {
                 rejected.add(r);
             }
         }
-        return new Batch(positions, rejected, outsideRegion);
+        return new Batch(positions, rejected, outsideRegion, simulatedAt, collectedAt,
+                response.get("operatorIds"), response.path("operators").asInt());
     }
 
     /** null se o veículo está bom; senão o código do problema. */

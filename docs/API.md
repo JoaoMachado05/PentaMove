@@ -116,6 +116,26 @@ Para voltar ao estado inicial: `docker compose down -v && docker compose up -d`.
 
 ## Pipeline GTFS (só leitura)
 
+### Posições de veículos no mapa
+
+`GET /api/vehicles?lineId=TUB_BRAGA%3A2` recebe o identificador completo da linha no OTP2.
+O backend lê a última recolha completa publicada pelo Camel em `map.gps.snapshots`.
+A recolha cobre a área geográfica definida pelo filtro GPS do pipeline. A página consulta
+este endpoint a cada cinco segundos enquanto uma linha está selecionada.
+
+| Estado | Significado |
+|---|---|
+| `AVAILABLE` | Há uma recolha recente para o operador. Uma lista vazia indica zero veículos observados nessa linha dentro da região. |
+| `UNAVAILABLE` | Ainda não chegou uma recolha ou o operador não tem cobertura. |
+| `STALE` | A última recolha ultrapassou três intervalos de recolha, com uma tolerância mínima de 30 segundos. |
+
+`simulatedAt` indica a data e hora do relógio da simulação em Portugal continental.
+`collectedAt` indica o instante real da recolha em UTC. Ambos podem ser nulos antes
+da primeira recolha. O frontend usa `/api/graphql` do OTP2 para o catálogo, os horários
+programados por data e a geometria de cada variante.
+
+### Feeds e rejeições
+
 Estado dos feeds recebidos pelo pipeline Camel e erros registados (tabelas escritas pelo serviço `pipeline`).
 
 | Método | Caminho | O que devolve |

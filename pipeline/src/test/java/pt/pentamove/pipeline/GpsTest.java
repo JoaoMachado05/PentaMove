@@ -12,6 +12,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Recolha de GPS: variáveis de ambiente, relógio simulado e validação das posições. */
 class GpsTest {
+    @Test
+    void recolhaVaziaMantemCoberturaERelogio() {
+        var instant = LocalDateTime.parse("2026-12-13T08:30");
+        var snapshot = GpsPositions.fromSimulator("""
+                {"operatorIds":["tub"],"operators":1,"vehicles":[]}
+                """, instant).snapshot(5000);
+        assertTrue(snapshot.get("vehicles").isEmpty());
+        assertEquals("tub", snapshot.get("operatorIds").get(0).asText());
+        assertEquals(instant.toString(), snapshot.get("simulatedAt").asText());
+        assertTrue(Instant.parse(snapshot.get("collectedAt").asText()).isAfter(Instant.EPOCH));
+    }
 
     @Test
     void variaveis_vazias_usam_os_valores_por_omissao() {
