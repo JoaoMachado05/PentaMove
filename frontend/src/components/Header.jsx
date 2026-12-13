@@ -3,6 +3,7 @@ import '../styles/Header.css'
 
 const links = [
   { to: '/', label: 'Viagens', end: true },
+  { to: '/linhas', label: 'Linhas' },
   { to: '/bilhetes', label: 'Bilhetes' },
   { to: '/perfil', label: 'Perfil' },
 ]
