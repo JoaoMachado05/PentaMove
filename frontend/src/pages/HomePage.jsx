@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import '../styles/HomePage.css'
 import { searchRoutes } from '../services/routeService'
 import { createReservation } from '../services/reservationService'
+import { getOperatorLogo } from '../utils/operatorLogos'
 
 const TripMapPicker = lazy(() => import('../components/TripMapPicker'))
 
@@ -203,6 +204,10 @@ if (
               />
             </label>
 
+            <button type="button" className="map-toggle" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
+              Abrir mapa
+            </button>
+
             <button type="button" className="swap-button" onClick={swap} aria-label="Trocar origem e destino">
               ⇄
             </button>
@@ -237,7 +242,7 @@ if (
             {loading ? 'A pesquisar percursos...' : 'Pesquisar viagens'}
           </button>
 
-          <button type="button" className="map-toggle" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
+          <button type="button" className="map-toggle map-toggle-mobile" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
             Abrir mapa
           </button>
 
@@ -266,13 +271,10 @@ if (
         {result && (
           <section className="results" aria-live="polite">
             <div className="results-header">
-              <div>
-                <p className="eyebrow">PERCURSOS DISPONÍVEIS</p>
-                <h2>
-                  {result.origin} → {result.destination}
-                </h2>
-              </div>
-              <span className="demo-badge">Motor de rotas OTP2</span>
+              <p className="eyebrow">PERCURSOS DISPONÍVEIS</p>
+              <h2>
+                {result.origin} → {result.destination}
+              </h2>
             </div>
 
             {result.routes.length === 0 && (
@@ -293,15 +295,22 @@ if (
                   <div className="route-info">
                     <span className="route-tag">{route.tag}</span>
                     <div className="route-legs">
-                      {route.legs.map((leg, index) => (
-                        <span key={index} className="route-leg">
-                          {index > 0 && <span className="leg-arrow">›</span>}
-                          <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
-                          <span className="leg-label">
-                            {leg.mode} · {leg.label}
+                      {route.legs.map((leg, index) => {
+                        const logo = getOperatorLogo(leg)
+                        return (
+                          <span key={index} className="route-leg">
+                            {index > 0 && <span className="leg-arrow">›</span>}
+                            {logo ? (
+                              <img className="route-operator-logo" src={logo} alt={leg.operator} />
+                            ) : (
+                              <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
+                            )}
+                            <span className="leg-label">
+                              {leg.mode} · {leg.label}
+                            </span>
                           </span>
-                        </span>
-                      ))}
+                        )
+                      })}
                     </div>
                     <span className="route-meta">
                       {route.duration} ·{' '}
