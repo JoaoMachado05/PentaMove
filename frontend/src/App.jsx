@@ -4,7 +4,6 @@ import HomePage from './pages/HomePage'
 import LinesPage from './pages/LinesPage'
 import CheckoutPage from './pages/CheckoutPage'
 import TicketsPage from './pages/TicketsPage'
-import ProfilePage from './pages/ProfilePage'
 import NotFoundPage from './pages/NotFoundPage'
 
 /**
@@ -22,7 +21,6 @@ function App() {
           <Route path="linhas" element={<LinesPage />} />
           <Route path="pagamento" element={<CheckoutPage />} />
           <Route path="bilhetes" element={<TicketsPage />} />
-          <Route path="perfil" element={<ProfilePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

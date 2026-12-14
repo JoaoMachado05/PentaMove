@@ -1,16 +1,19 @@
+
+import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import ProfilePage from '../pages/ProfilePage'
 import '../styles/Header.css'
 
 const links = [
   { to: '/', label: 'Viagens', end: true },
   { to: '/linhas', label: 'Linhas' },
   { to: '/bilhetes', label: 'Bilhetes' },
-  { to: '/perfil', label: 'Perfil' },
 ]
 
 function Header() {
   const { pathname } = useLocation()
   const isCheckout = pathname.startsWith('/pagamento')
+  const [profileOpen, setProfileOpen] = useState(false)
 
   return (
     <header className="topbar">
@@ -27,7 +30,9 @@ function Header() {
             key={link.to}
             to={link.to}
             end={link.end}
-            className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+            className={({ isActive }) =>
+              isActive ? 'nav-link active' : 'nav-link'
+            }
           >
             {link.label}
           </NavLink>
@@ -42,11 +47,21 @@ function Header() {
           </span>
         )}
 
-        <Link className="user-link" to="/perfil">
-          <div className="avatar">A</div>
+        <button
+          className="user-link"
+          type="button"
+          aria-label="Abrir perfil"
+          aria-expanded={profileOpen}
+          onClick={() => setProfileOpen((open) => !open)}
+        >
+          <span className="avatar">A</span>
           <span className="user-name">Ana</span>
-        </Link>
+        </button>
       </div>
+
+      {profileOpen && (
+        <ProfilePage onClose={() => setProfileOpen(false)} />
+      )}
     </header>
   )
 }
