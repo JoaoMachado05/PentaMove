@@ -50,14 +50,18 @@ public class PipelineApp {
             System.out.println("Ingestão GTFS desligada (GTFS_PIPELINE=off).");
         }
 
-        if (gps.mode() == GpsConfig.Mode.OFF) {
-            System.out.println("Recolha de GPS desligada (GPS_SIMULATION_MODE=off).");
+        
+        // Envio de bilhetes por email através do Kafka e Apache Camel.
+        boolean emailEnabled = Boolean.parseBoolean(
+                System.getenv().getOrDefault("TICKETS_EMAIL_ENABLED", "false"));
+
+        if (emailEnabled) {
+            main.configure().addRoutesBuilder(new TicketEmailRoute(config));
+            System.out.println("Envio de emails de bilhetes ativado.");
         } else {
-            main.configure().addRoutesBuilder(new RecolhaGpsRoute(config, gps));
-            System.out.println("Recolha de GPS: " + gps.simulatorUrl() + " · modo " + gps.mode()
-                    + " · a cada " + gps.intervalMs() + " ms"
-                    + (gps.mode() == GpsConfig.Mode.DEMO ? " · início " + gps.start() + " · velocidade " + gps.speed() + "x" : ""));
+            System.out.println("Envio de emails de bilhetes desligado (TICKETS_EMAIL_ENABLED=false).");
         }
+
         System.out.println("Pipeline Camel a correr. Kafka: " + config.kafkaBrokers()
                 + (config.gtfsEnabled() ? " · Base de dados: " + config.dbUrl() : ""));
         main.run(args);
