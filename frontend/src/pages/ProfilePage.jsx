@@ -1,22 +1,42 @@
-/**
- * Conta e perfil do passageiro.
- * POR FAZER: esta página é só um marcador para a rota já existir.
- */
-function ProfilePage() {
+
+import { useState } from 'react'
+import './ProfilePage.css'
+
+export default function ProfilePage({ onClose }) {
+  const [name] = useState('Ana')
+  const [locality] = useState('Guimarães, Portugal')
+
   return (
-    <div className="main-content">
-      <section className="placeholder-card">
-        <p className="eyebrow">PERFIL · POR FAZER</p>
-        <h1>A minha conta</h1>
-        <p>Aqui vão ficar:</p>
-        <ul>
-          <li>os dados do passageiro (nome, email, telemóvel);</li>
-          <li>a edição dos dados pessoais;</li>
-          <li>o início e o fim de sessão, se fizerem parte dos requisitos.</li>
-        </ul>
+    <div className="profile-overlay" onClick={onClose}>
+      <section
+        className="profile-popup"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          className="profile-close"
+          type="button"
+          aria-label="Fechar perfil"
+          onClick={onClose}
+        >
+          ×
+        </button>
+
+        <div className="profile-heading">
+          <span className="profile-eyebrow">PERFIL</span>
+          <h2 id="profile-title">A minha conta</h2>
+          <p>Consulta os teus dados pessoais.</p>
+        </div>
+
+        <div className="profile-card profile-card-readonly">
+          <div className="profile-identity">
+            <h3>{name}</h3>
+            <p>{locality}</p>
+          </div>
+        </div>
       </section>
     </div>
   )
 }
-
-export default ProfilePage

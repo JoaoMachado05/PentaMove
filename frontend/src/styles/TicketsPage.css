@@ -164,6 +164,13 @@
   padding: 16px 18px;
 }
 
+.ticket-operator-logo {
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
 .ticket-top {
   display: flex;
   flex-wrap: wrap;

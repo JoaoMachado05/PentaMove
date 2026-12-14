@@ -52,6 +52,11 @@ public class RecolhaGpsRoute extends RouteBuilder {
                 .routeId("recolha-gps")
                 .process(this::collect)
                 .filter(exchangeProperty(BATCH).isNotNull())
+                // Um lote completo permite retirar veículos que terminaram o serviço, mesmo quando fica vazio.
+                .setBody(e -> Messages.write(e.getProperty(BATCH, GpsPositions.Batch.class).snapshot(gps.intervalMs())))
+                .setHeader(KafkaConstants.KEY, constant("fleet"))
+                .to("kafka:" + Topics.GPS_SNAPSHOTS + kafka + "&compressionCodec=gzip")
+                .removeHeader(KafkaConstants.KEY)
                 // posições válidas: uma mensagem por veículo
                 .setBody(e -> e.getProperty(BATCH, GpsPositions.Batch.class).positions())
                 .split(body())

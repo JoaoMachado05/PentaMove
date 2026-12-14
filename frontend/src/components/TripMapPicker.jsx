@@ -1,10 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { importLibrary, setOptions } from '@googlemaps/js-api-loader'
+import { apiKey, importLibrary, mapId } from '../services/googleMaps'
 import '../styles/TripMapPicker.css'
 import { knownCoordinates } from '../services/routeService'
-
-const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim()
-if (apiKey) setOptions({ key: apiKey, language: 'pt-PT', region: 'PT', v: 'quarterly' })
 
 const fields = [
   { key: 'origin', label: 'Origem', letter: 'A', color: '#087443' },
@@ -45,7 +42,7 @@ export default function TripMapPicker({ origin, destination, onApply, onClose })
       const points = [origin, destination].map(knownCoordinates).filter(Boolean)
         .map(({ lat, lon }) => ({ lat, lng: lon }))
       const map = new Map(container.current, {
-        mapId: import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || 'DEMO_MAP_ID',
+        mapId,
         center: points[0] || { lat: 41.55, lng: -8.55 },
         zoom: points.length ? 14 : 9,
         clickableIcons: false,

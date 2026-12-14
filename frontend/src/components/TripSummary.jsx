@@ -1,32 +1,15 @@
 
 import '../styles/TripSummary.css'
-
-const operatorLogos = new Map([
-  ['TUB', 'tub.png'],
-  ['TUB_BRAGA', 'tub.png'],
-  ['TRANSPORTES URBANOS DE BRAGA', 'tub.png'],
-  ['CP', 'cp.webp'],
-  ['GUIMABUS', 'guimabus.png'],
-  ['TUBA', 'tuba.png'],
-  ['TUBA_BCL', 'tuba.png'],
-  ['MOBIAVE', 'mobiave.svg'],
-  ['AVE', 'cimave.png'],
-  ['AVE MOBILIDADE', 'cimave.png'],
-  ['CAV_L1', 'cimcavado.png'],
-  ['CAV_L2', 'cimcavado.png'],
-  ['MOV CÁVADO', 'cimcavado.png'],
-  ['TRANSDEV & AVIC CÁVADO', 'cimcavado.png'],
-])
+import { getOperatorLogo } from '../utils/operatorLogos'
 
 function OperatorLogo({ segment }) {
   const operator = String(segment.operator).trim()
-  const code = segment.operatorCode?.trim().toUpperCase()
-  const logo = segment.mode === 'A pé' ? undefined : operatorLogos.get(code) ?? operatorLogos.get(operator.toUpperCase())
+  const logo = getOperatorLogo(segment)
 
   if (logo) {
     return (
       <div className="operator-logo">
-        <img src={`/logos/${logo}`} alt={operator} />
+        <img src={logo} alt={operator} />
       </div>
     )
   }
