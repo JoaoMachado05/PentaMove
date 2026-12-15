@@ -54,9 +54,12 @@ public class ValidacaoRoute extends PipelineRoute {
         ObjectNode msg = remember(exchange);
         List<String[]> out = new ArrayList<>();
         if ("FEED_END".equals(msg.path("type").asText())) {
+            logStep(msg, "FEED_END (passa)");
             out.add(new String[] {"valid", Messages.write(msg)});
         } else {
             Batches.Validated result = Batches.validate(msg, routeName(), sourceTopic());
+            logStep(msg, "lote " + msg.path("batch").asInt() + " " + msg.path("file").asText() + ": "
+                    + msg.path("rows").size() + " linhas, " + result.rejections().size() + " inválidas");
             for (ObjectNode rejection : result.rejections()) out.add(new String[] {"rejected", Messages.write(rejection)});
             out.add(new String[] {"valid", Messages.write(result.batch())});
             if (!result.rejections().isEmpty()) {

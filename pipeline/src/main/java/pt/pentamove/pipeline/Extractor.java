@@ -132,6 +132,7 @@ public final class Extractor implements Iterator<ObjectNode>, Closeable {
                 rows.forEach(r -> agencyIds.add(idx >= 0 ? r.get(idx).asText() : ""));
             }
             ObjectNode batch = Messages.envelope(feedId, source);
+            Messages.copyTrace(raw, batch);
             batch.put("type", "BATCH");
             batch.put("file", currentSpec.file());
             batch.put("batch", ++batchSeq);
@@ -183,6 +184,7 @@ public final class Extractor implements Iterator<ObjectNode>, Closeable {
     private ObjectNode feedEnd() {
         ended = true;
         ObjectNode end = Messages.envelope(feedId, source);
+        Messages.copyTrace(raw, end);
         end.put("type", "FEED_END");
         end.put("feedDate", raw.path("feedDate").asText());
         end.put("sha256", raw.path("sha256").asText());
