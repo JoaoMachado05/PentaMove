@@ -1,7 +1,7 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import '../styles/HomePage.css'
-import { searchRoutes } from '../services/routeService'
+import { listDepartures, searchRoutes } from '../services/routeService'
 import { createReservation } from '../services/reservationService'
 import { getOperatorLogo } from '../utils/operatorLogos'
 import { modeKey, useI18n } from '../i18n/I18nProvider'
@@ -45,6 +45,35 @@ function HomePage() {
     time: returnTrip?.time ?? nextHour(),
   }))
   const [mapOpen, setMapOpen] = useState(false)
+  // Partidas que existem mesmo nesse dia (a "Hora de partida" só deixa escolher estas).
+  const [departures, setDepartures] = useState({ key: '', loading: false, list: [], error: '' })
+  const departuresKey = `${form.origin.trim()}|${form.destination.trim()}|${form.date}`
+
+  useEffect(() => {
+    const origin = form.origin.trim()
+    const destination = form.destination.trim()
+    if (!origin || !destination || !form.date || origin.toLocaleLowerCase() === destination.toLocaleLowerCase()) return
+    const controller = new AbortController()
+    // espera um pouco: enquanto a pessoa escreve a morada, não se pergunta ao motor a cada letra
+    const timer = setTimeout(async () => {
+      setDepartures({ key: departuresKey, loading: true, list: [], error: '' })
+      try {
+        const list = await listDepartures({ origin, destination, date: form.date, signal: controller.signal })
+        setDepartures({ key: departuresKey, loading: false, list, error: '' })
+        // fica a hora escolhida se existir; senão a primeira partida a seguir (ou a primeira do dia)
+        setForm((current) => ({
+          ...current,
+          time: list.includes(current.time) ? current.time : (list.find((t) => t >= current.time) ?? list[0] ?? ''),
+        }))
+      } catch (err) {
+        if (!controller.signal.aborted) setDepartures({ key: departuresKey, loading: false, list: [], error: err.message })
+      }
+    }, 500)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [departuresKey, form.origin, form.destination, form.date])
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -92,11 +121,12 @@ if (
   setLoading(true)
 
   try {
-    const results = await searchRoutes({
+    const results = (await searchRoutes({
       ...form,
       origin,
       destination,
-    })
+      windowMinutes: 30,
+    })).filter((route) => route.departure === form.time)
 
     setResult({ routes: results, origin, destination, date: form.date })
   } catch (err) {
@@ -226,12 +256,20 @@ if (
 
           <label className="search-field search-small">
             <span>{t('home.time')}</span>
-            <input
-              type="time"
+<select
               value={form.time}
               onChange={(e) => update('time', e.target.value)}
+              disabled={departures.loading || departures.list.length === 0}
               required
-            />
+            >
+              {departures.loading && <option value={form.time}>{t('home.loadingTimes')}</option>}
+              {!departures.loading && departures.list.length === 0 && (
+                <option value="">{departures.error ? t('home.departuresError') : t('home.noDepartures')}</option>
+              )}
+              {!departures.loading && departures.list.map((time) => (
+                <option key={time} value={time}>{time}</option>
+              ))}
+            </select>
           </label>
 
           <button type="submit" className="search-button" disabled={loading}>

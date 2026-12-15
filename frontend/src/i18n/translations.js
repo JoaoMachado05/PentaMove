@@ -882,6 +882,9 @@ const fr = {
 
 /** Textos das páginas e componentes acrescentados depois (Linhas, mapa, perfil em popup, hora exata). */
 const ptExtra = {
+  'home.loadingTimes': 'A carregar horários…',
+  'home.noDepartures': 'Sem partidas neste dia',
+  'home.departuresError': 'Não foi possível obter os horários',
   'nav.lines': 'Linhas',
   'nav.openProfile': 'Abrir perfil',
   'profile.popupKicker': 'PERFIL',
@@ -940,6 +943,9 @@ const ptExtra = {
 }
 
 const enExtra = {
+  'home.loadingTimes': 'Loading times…',
+  'home.noDepartures': 'No departures on this day',
+  'home.departuresError': 'Could not load the times',
   'nav.lines': 'Lines',
   'nav.openProfile': 'Open profile',
   'profile.popupKicker': 'PROFILE',
@@ -998,6 +1004,9 @@ const enExtra = {
 }
 
 const esExtra = {
+  'home.loadingTimes': 'Cargando horarios…',
+  'home.noDepartures': 'No hay salidas este día',
+  'home.departuresError': 'No se han podido cargar los horarios',
   'nav.lines': 'Líneas',
   'nav.openProfile': 'Abrir perfil',
   'profile.popupKicker': 'PERFIL',
@@ -1056,6 +1065,9 @@ const esExtra = {
 }
 
 const frExtra = {
+  'home.loadingTimes': 'Chargement des horaires…',
+  'home.noDepartures': 'Aucun départ ce jour-là',
+  'home.departuresError': 'Impossible de charger les horaires',
   'nav.lines': 'Lignes',
   'nav.openProfile': 'Ouvrir le profil',
   'profile.popupKicker': 'PROFIL',
