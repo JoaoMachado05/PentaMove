@@ -14,8 +14,9 @@
 .profile-popup {
   position: relative;
   width: min(100%, 390px);
-  max-height: calc(100vh - 110px);
-  overflow-y: auto;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 26px;
   background: #fff;
   border: 1px solid #e5ecef;
@@ -40,7 +41,7 @@
 
 .profile-popup .profile-heading {
   margin-bottom: 22px;
-  padding-right: 12px;
+  padding-right: 26px;
 }
 
 .profile-popup .profile-heading h2 {
@@ -74,14 +75,21 @@
   min-width: 0;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px), (max-height: 500px) {
   .profile-overlay {
+    align-items: center;
     justify-content: center;
-    padding: 76px 14px 20px;
+    padding: max(12px, env(safe-area-inset-top)) var(--page-right)
+      max(12px, env(safe-area-inset-bottom)) var(--page-left);
   }
 
   .profile-popup {
     padding: 22px 18px;
+  }
+
+  .profile-close {
+    width: 44px;
+    height: 44px;
   }
 }
 

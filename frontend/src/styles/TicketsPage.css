@@ -118,6 +118,7 @@
 .trip-header h2 {
   margin: 0 0 6px;
   font-size: 22px;
+  overflow-wrap: anywhere;
 }
 
 .trip-header p {
@@ -212,12 +213,14 @@
   font-family: 'Manrope', sans-serif;
   font-size: 18px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .ticket-meta {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .ticket-divider {
@@ -304,18 +307,24 @@
   z-index: 50;
   inset: 0;
   display: grid;
-  padding: 20px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: max(12px, env(safe-area-inset-top)) var(--page-right)
+    max(12px, env(safe-area-inset-bottom)) var(--page-left);
   place-items: center;
   background: rgba(15, 23, 42, 0.55);
 }
 
 .qr-dialog {
   width: min(360px, 100%);
-  padding: 22px;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 5vw, 22px);
   border-radius: 22px;
   background: #fff;
   text-align: center;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  overflow-wrap: anywhere;
 }
 
 .qr-dialog-top {
@@ -346,9 +355,18 @@
 
 .qr-big {
   display: inline-block;
-  padding: 14px;
+  width: min(262px, 100%);
+  padding: clamp(8px, 3vw, 14px);
   border: 1px solid var(--border);
   border-radius: 16px;
+}
+
+.qr-big svg {
+  display: block;
+  width: 100%;
+  max-width: 232px;
+  height: auto;
+  margin-inline: auto;
 }
 
 .qr-ref {
@@ -376,6 +394,20 @@
 }
 
 @media (max-width: 560px) {
+  .tickets-tabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tickets-tabs .tab {
+    justify-content: center;
+    min-height: 44px;
+    gap: 5px;
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+
   .tk-trip {
     padding: 16px;
   }
@@ -386,7 +418,7 @@
   }
 
   .tk-ticket {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ticket-divider {
@@ -399,6 +431,11 @@
   .ticket-qr {
     flex-direction: row;
     border-radius: 0 0 16px 16px;
+  }
+
+  .qr-close {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -452,6 +489,7 @@
 
 .cancel-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }

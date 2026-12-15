@@ -345,7 +345,7 @@ function PaymentForm({ trip }) {
                 </strong>
               </div>
 
-              <div className="ticket-qr">
+              <div className="issued-ticket-qr">
                 <QRCodeSVG
                   value={ticket.qrCode}
                   size={150}

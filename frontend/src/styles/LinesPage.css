@@ -13,7 +13,7 @@
 
 .line-filters {
   display: grid;
-  grid-template-columns: 1.15fr 1.5fr 1.35fr minmax(145px, .7fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr) minmax(0, 1.35fr) minmax(145px, .7fr);
   gap: 14px;
 }
 
@@ -37,6 +37,10 @@
   font: inherit;
 }
 
+.line-field select {
+  text-overflow: ellipsis;
+}
+
 .line-details {
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
@@ -50,7 +54,7 @@
 .line-panel table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: 13px; }
 .line-panel th, .line-panel td { padding: 9px 5px; border-bottom: 1px solid var(--border); text-align: left; }
 .line-panel thead { color: var(--muted); }
-.line-panel tbody th { font-weight: 500; }
+.line-panel tbody th { font-weight: 500; overflow-wrap: anywhere; }
 .line-panel td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .line-panel small { color: var(--muted); margin-right: 4px; }
 .line-map { height: clamp(300px, 48vh, 500px); border-radius: 12px; background: #edf2f0; }
@@ -67,6 +71,9 @@
 @media (max-width: 700px) {
   .line-details { grid-template-columns: minmax(0, 1fr); }
   .line-details .line-panel:last-child { grid-row: 1; }
+  .line-map { height: clamp(220px, 46dvh, 360px); }
+  .line-field select, .line-field input { font-size: 16px; }
+  .line-vehicles button { min-height: 44px; }
 }
 @media (max-width: 460px) {
   .line-filters { grid-template-columns: minmax(0, 1fr); }
