@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useI18n } from '../i18n/I18nProvider'
 import './ProfilePage.css'
 
@@ -7,7 +8,7 @@ export default function ProfilePage({ onClose }) {
   const [name] = useState('Ana')
   const [locality] = useState('Guimarães, Portugal')
 
-  return (
+  return createPortal(
     <div className="profile-overlay" onClick={onClose}>
       <section
         className="profile-popup"
@@ -33,6 +34,7 @@ export default function ProfilePage({ onClose }) {
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

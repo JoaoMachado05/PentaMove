@@ -30,6 +30,7 @@
   margin: 0;
   font-size: clamp(20px, 2vw, 25px);
   letter-spacing: -0.8px;
+  overflow-wrap: anywhere;
 }
 
 .trip-heading h2 span {
@@ -97,7 +98,7 @@
   background: #16875a;
 }
 
-.route-line {
+.route-track .route-line {
   height: 2px;
   flex: 1;
   background: #cbd2de;
@@ -105,7 +106,7 @@
 
 .route-locations {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 17px;
 }
@@ -119,6 +120,7 @@
 
 .route-locations strong {
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .route-locations span {
@@ -167,6 +169,8 @@
   height: 40px;
   flex-shrink: 0;
   place-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
   border-radius: 10px;
   font-size: 11px;
   font-weight: 800;
@@ -194,6 +198,7 @@
   flex: 1;
   flex-direction: column;
   gap: 4px;
+  overflow-wrap: anywhere;
 }
 
 .leg-info strong {
@@ -300,7 +305,6 @@
 
   .route-locations strong {
     font-size: 11px;
-    overflow-wrap: anywhere;
   }
 
   .route-locations span {
@@ -308,6 +312,8 @@
   }
 
   .leg {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 9px;
     padding: 13px 10px;
   }
@@ -325,7 +331,17 @@
   }
 
   .leg-price {
+    grid-column: 2;
+    white-space: normal;
     font-size: 12px;
+  }
+
+  .trip-total {
+    flex-wrap: wrap;
+  }
+
+  .total-price {
+    white-space: normal;
   }
 
   .ticket-info-card {

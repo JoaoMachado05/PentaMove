@@ -12,7 +12,7 @@
 .main-content {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 28px 32px 0;
+  padding: 28px var(--page-right) 0 var(--page-left);
 }
 
 .page-footer {
@@ -22,7 +22,7 @@
   justify-content: space-between;
   gap: 16px;
   margin: 30px auto 0;
-  padding: 22px 32px;
+  padding: 22px var(--page-right) max(22px, env(safe-area-inset-bottom)) var(--page-left);
   border-top: 1px solid #e0e5ed;
   color: #667085;
   font-size: 11px;
@@ -40,7 +40,7 @@
 .placeholder-card h1 {
   margin: 6px 0 10px;
   font-family: 'Manrope', sans-serif;
-  font-size: 30px;
+  font-size: clamp(23px, 6vw, 30px);
 }
 
 .placeholder-card p {
@@ -73,27 +73,24 @@
 
 @media (max-width: 900px) {
   .main-content {
-    padding: 25px 22px 0;
-  }
-
-  .page-footer {
-    padding: 22px;
+    padding-top: 25px;
   }
 }
 
 @media (max-width: 560px) {
   .main-content {
-    padding: 20px 14px 0;
+    padding-top: 20px;
   }
 
   .page-footer {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
-    padding: 18px 14px;
+    padding-top: 18px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
 
   .placeholder-card {
-    padding: 22px;
+    padding: 18px;
   }
 }

@@ -1,6 +1,9 @@
 .trip-map-dialog {
-  width: min(700px, calc(100% - 24px));
-  max-height: 92dvh;
+  width: min(700px, calc(100% - var(--page-left) - var(--page-right)));
+  max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -23,6 +26,8 @@
 
 .trip-map-fields button {
   display: grid;
+  min-width: 0;
+  min-height: 44px;
   gap: 3px;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -61,4 +66,21 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+  .trip-map-dialog h2 {
+    font-size: 21px;
+  }
+
+  .trip-map-canvas {
+    height: clamp(170px, 42dvh, 360px);
+  }
+
+  .trip-map-actions > button {
+    flex: 1 1 112px;
+    min-height: 44px;
+    padding: 8px;
+    white-space: normal;
+  }
 }
