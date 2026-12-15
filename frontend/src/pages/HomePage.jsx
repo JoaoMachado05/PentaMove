@@ -38,12 +38,14 @@ function HomePage() {
   const { t, money: formatPrice } = useI18n()
   // Vindo do assistente de viagem ("Comprar o regresso"): a pesquisa já vem preenchida com a volta.
   const returnTrip = location.state?.returnTrip
+  
   const [form, setForm] = useState(() => ({
-    origin: returnTrip?.origin ?? 'Braga',
-    destination: returnTrip?.destination ?? 'Viana do Castelo',
+    origin: returnTrip?.origin ?? '',
+    destination: returnTrip?.destination ?? '',
     date: returnTrip?.date && returnTrip.date >= today() ? returnTrip.date : today(),
     time: returnTrip?.time ?? nextHour(),
   }))
+
   const [mapOpen, setMapOpen] = useState(false)
   // Partidas que existem mesmo nesse dia (a "Hora de partida" só deixa escolher estas).
   const [departures, setDepartures] = useState({ key: '', loading: false, list: [], error: '' })
@@ -226,7 +228,7 @@ if (
                 list="pentamove-cities"
                 value={form.origin}
                 onChange={(e) => update('origin', e.target.value)}
-                placeholder={t('home.originPlaceholder')}
+                placeholder="Braga"
               />
             </label>
 
@@ -244,7 +246,7 @@ if (
                 list="pentamove-cities"
                 value={form.destination}
                 onChange={(e) => update('destination', e.target.value)}
-                placeholder={t('home.destinationPlaceholder')}
+                placeholder="Viana do Castelo"
               />
             </label>
           </div>
@@ -355,13 +357,20 @@ if (
                   </div>
 
                   <div className="route-action">
-                    <strong className="route-price">
-                      {route.price == null
-                        ? t('home.priceTbc')
-                        : route.fareType === 'SIMULADA'
-                          ? `${formatPrice(route.price)} · ${t('home.simulated')}`
-                          : formatPrice(route.price)}
-                    </strong>
+                    <div className="route-price">
+                      {route.price == null ? (
+                        <strong>{t('home.priceTbc')}</strong>
+                      ) : (
+                        <>
+                          <strong>{formatPrice(route.price)}</strong>
+                          {route.fareType === 'SIMULADA' && (
+                            <span className="route-price-note">
+                              {t('home.simulated')}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
                     <button
                       type="button"
                       className="choose-button"

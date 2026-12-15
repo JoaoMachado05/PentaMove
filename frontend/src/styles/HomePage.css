@@ -302,10 +302,24 @@
 }
 
 .route-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   font-family: 'Manrope', sans-serif;
   font-size: 22px;
 }
 
+.route-price strong {
+  font: inherit;
+}
+
+.route-price-note {
+  color: #89939f;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+}
 .choose-button {
   min-height: 42px;
   padding: 8px 18px;
