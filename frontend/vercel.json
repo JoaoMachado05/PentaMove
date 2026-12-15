@@ -1,0 +1,12 @@
+﻿{
+  "rewrites": [
+    {
+      "source": "/api/graphql",
+      "destination": "https://newport-desert-deviation-exists.trycloudflare.com/api/graphql"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://diploma-due-immediately-colors.trycloudflare.com/api/:path*"
+    }
+  ]
+}
