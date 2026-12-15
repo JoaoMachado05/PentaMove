@@ -29,6 +29,9 @@ public class AiClient {
     private static final Logger LOG = LoggerFactory.getLogger(AiClient.class);
     private static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 
+    /** Modelo de reserva, mais leve: usado quando o principal está sobrecarregado (HTTP 503) ou sem quota (429). */
+    static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
+
     private final String apiKey;
     private final String model;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -48,9 +51,22 @@ public class AiClient {
         return model;
     }
 
-    /** Devolve o texto (JSON) da resposta, ou vazio se a IA não estiver configurada ou falhar (nunca lança exceção). */
+    /**
+     * Devolve o texto (JSON) da resposta, ou vazio se a IA não estiver configurada ou falhar (nunca lança exceção).
+     * Se o modelo principal estiver sobrecarregado ou sem quota, tenta uma vez o modelo de reserva.
+     */
     public Optional<String> complete(String system, String user, int maxTokens) {
         if (!isConfigured()) return Optional.empty();
+        Attempt first = call(model, system, user, maxTokens);
+        if (first.text().isPresent() || !first.retryable() || model.equals(FALLBACK_MODEL)) return first.text();
+        LOG.info("Modelo {} indisponível agora; a tentar o modelo de reserva {}", model, FALLBACK_MODEL);
+        return call(FALLBACK_MODEL, system, user, maxTokens).text();
+    }
+
+    private record Attempt(Optional<String> text, boolean retryable) {
+    }
+
+    private Attempt call(String model, String system, String user, int maxTokens) {
         try {
             String body = JsonWriter.standard().writeToString(Map.of(
                     "systemInstruction", Map.of("parts", List.of(Map.of("text", system))),
@@ -67,8 +83,9 @@ public class AiClient {
                     .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                LOG.warn("IA respondeu HTTP {}: {}", response.statusCode(), abbreviate(response.body()));
-                return Optional.empty();
+                LOG.warn("IA ({}) respondeu HTTP {}: {}", model, response.statusCode(), abbreviate(response.body()));
+                int status = response.statusCode();
+                return new Attempt(Optional.empty(), status == 503 || status == 429 || status == 404);
             }
             // candidates[0].content.parts[].text (as partes "thought" são o raciocínio do modelo e ficam de fora)
             Map<String, Object> json = JsonParserFactory.getJsonParser().parseMap(response.body());
@@ -84,16 +101,16 @@ public class AiClient {
                 }
             }
             if (text.isEmpty()) {
-                LOG.warn("IA respondeu sem texto: {}", abbreviate(response.body()));
-                return Optional.empty();
+                LOG.warn("IA ({}) respondeu sem texto: {}", model, abbreviate(response.body()));
+                return new Attempt(Optional.empty(), false);
             }
-            return Optional.of(text.toString());
+            return new Attempt(Optional.of(text.toString()), false);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Optional.empty();
+            return new Attempt(Optional.empty(), false);
         } catch (Exception e) {
             LOG.warn("IA indisponível: {}", e.getMessage());
-            return Optional.empty();
+            return new Attempt(Optional.empty(), true);
         }
     }
 
