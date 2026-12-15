@@ -58,11 +58,11 @@ public class AssistantService {
             "fr", "Quelques lieux à ne pas manquer à %s, avec le temps à pied depuis le centre :");
 
     private final JdbcTemplate jdbc;
-    private final ClaudeClient claude;
+    private final AiClient ai;
 
-    public AssistantService(JdbcTemplate jdbc, ClaudeClient claude) {
+    public AssistantService(JdbcTemplate jdbc, AiClient ai) {
         this.jdbc = jdbc;
-        this.claude = claude;
+        this.ai = ai;
     }
 
     public record Place(long id, String name, String category, String descriptionPt, String descriptionEn,
@@ -130,7 +130,7 @@ public class AssistantService {
     }
 
     private Optional<TripPlanResponse> askAi(String city, String language, TripPlanRequest request, List<Place> places) {
-        if (!claude.isConfigured() || places.isEmpty()) return Optional.empty();
+        if (!ai.isConfigured() || places.isEmpty()) return Optional.empty();
 
         List<Map<String, Object>> list = new ArrayList<>();
         for (Place p : places) {
@@ -164,7 +164,7 @@ public class AssistantService {
                 {"intro": "uma frase", "picks": [{"id": 1, "why": "uma frase sobre porque vale a pena"}], "returnSuggestion": "17:30"}
                 """.formatted(LANGUAGE_NAMES.get(language));
 
-        Optional<String> answer = claude.complete(system, JsonWriter.standard().writeToString(trip), 1500);
+        Optional<String> answer = ai.complete(system, JsonWriter.standard().writeToString(trip), 4096);
         if (answer.isEmpty()) return Optional.empty();
         try {
             String json = answer.get().trim();

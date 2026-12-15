@@ -23,11 +23,11 @@ import java.util.Map;
 public class AssistantController {
 
     private final AssistantService service;
-    private final ClaudeClient claude;
+    private final AiClient ai;
 
-    public AssistantController(AssistantService service, ClaudeClient claude) {
+    public AssistantController(AssistantService service, AiClient ai) {
         this.service = service;
-        this.claude = claude;
+        this.ai = ai;
     }
 
     @PostMapping("/trip-plan")
@@ -45,6 +45,6 @@ public class AssistantController {
 
     @GetMapping("/status")
     public Map<String, Object> status() {
-        return Map.of("aiEnabled", claude.isConfigured());
+        return Map.of("aiEnabled", ai.isConfigured(), "provider", "Google Gemini", "model", ai.model());
     }
 }
