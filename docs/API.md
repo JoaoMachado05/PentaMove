@@ -126,7 +126,7 @@ Estado dos feeds recebidos pelo pipeline Camel e erros registados (tabelas escri
 ## Assistente de viagem
 
 Depois da compra, o site pergunta se a viagem é de passeio ou de trabalho. Em passeio, sugere sítios no destino
-escolhidos pela IA (Google Gemini, modelo `gemini-3.8-flash`, plano gratuito) **só** a partir da tabela `places` (lista verificada, V8).
+escolhidos pela IA (Google Gemini, modelo `gemini-3.5-flash-lite`, rápido, com `gemini-3.8-flash` de reserva; plano gratuito) **só** a partir da tabela `places` (lista verificada, V8).
 Sem a variável `GEMINI_API_KEY` (e opcionalmente `GEMINI_MODEL`), ou se a IA falhar, devolve a lista base (`aiUsed: false`). A chave fica só no backend.
 
 | Método | Caminho | O que faz |

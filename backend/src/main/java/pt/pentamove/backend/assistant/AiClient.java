@@ -29,16 +29,18 @@ public class AiClient {
     private static final Logger LOG = LoggerFactory.getLogger(AiClient.class);
     private static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 
-    /** Modelo de reserva, mais leve: usado quando o principal está sobrecarregado (HTTP 503) ou sem quota (429). */
-    static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    /** Modelo de reserva: usado quando o principal está sobrecarregado (HTTP 503) ou sem quota (429). */
+    static final String FALLBACK_MODEL = "gemini-3.8-flash";
+    /** O site não deve ficar à espera: passado este tempo, usa-se a lista base. */
+    static final Duration TIMEOUT = Duration.ofSeconds(12);
 
     private final String apiKey;
     private final String model;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    public AiClient(@Value("${app.ai.api-key:}") String apiKey, @Value("${app.ai.model:gemini-3.8-flash}") String model) {
+    public AiClient(@Value("${app.ai.api-key:}") String apiKey, @Value("${app.ai.model:gemini-3.5-flash-lite}") String model) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.model = model == null || model.isBlank() ? "gemini-3.8-flash" : model.trim();
+        this.model = model == null || model.isBlank() ? "gemini-3.5-flash-lite" : model.trim();
         LOG.info("Assistente de viagem: {}", isConfigured() ? "IA ligada (Google Gemini, modelo " + this.model + ")"
                 : "sem GEMINI_API_KEY, usa só a lista base de sítios");
     }
@@ -76,7 +78,7 @@ public class AiClient {
                             "responseMimeType", "application/json")));
             HttpRequest request = HttpRequest.newBuilder(
                             URI.create(BASE + URLEncoder.encode(model, StandardCharsets.UTF_8) + ":generateContent"))
-                    .timeout(Duration.ofSeconds(30))
+                    .timeout(TIMEOUT)
                     .header("content-type", "application/json")
                     .header("x-goog-api-key", apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(body))
@@ -109,8 +111,9 @@ public class AiClient {
             Thread.currentThread().interrupt();
             return new Attempt(Optional.empty(), false);
         } catch (Exception e) {
-            LOG.warn("IA indisponível: {}", e.getMessage());
-            return new Attempt(Optional.empty(), true);
+            // tempo esgotado ou sem rede: não se tenta outro modelo, para o passageiro não esperar o dobro
+            LOG.warn("IA ({}) indisponível: {}", model, e.getMessage());
+            return new Attempt(Optional.empty(), false);
         }
     }
 
