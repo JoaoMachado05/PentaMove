@@ -1,6 +1,24 @@
 
 import { modeKey, useI18n } from '../i18n/I18nProvider'
 import '../styles/TripSummary.css'
+import { getOperatorLogo } from '../utils/operatorLogos'
+
+function OperatorLogo({ segment }) {
+  const operator = String(segment.operator).trim()
+  const logo = getOperatorLogo(segment)
+
+  if (logo) {
+    return (
+      <div className="operator-logo">
+        <img src={logo} alt={operator} />
+      </div>
+    )
+  }
+
+  const normalized = operator.toLowerCase()
+  const style = normalized.includes('tub') ? 'tub' : normalized.includes('cp') ? 'cp' : 'other'
+  return <div className={`operator-logo ${style}`}>{segment.operator}</div>
+}
 
 function TripSummary({ trip }) {
   const { t, money } = useI18n()
@@ -53,15 +71,6 @@ const totalPrice =
   const operators = [...new Set(segments.map((segment) => segment.operator))]
 
   const formatPrice = (price) => money(price)
-
-  const getOperatorClass = (operator) => {
-    const normalizedOperator = String(operator).toLowerCase()
-
-    if (normalizedOperator.includes('tub')) return 'tub'
-    if (normalizedOperator.includes('cp')) return 'cp'
-
-    return 'other'
-  }
 
   return (
     <div className="trip-column">
@@ -150,11 +159,7 @@ const totalPrice =
                 className="leg"
                 key={segment.id ?? `${segment.operator}-${index}`}
               >
-                <div
-                  className={`operator-logo ${getOperatorClass(segment.operator)}`}
-                >
-                  {segment.operator}
-                </div>
+                <OperatorLogo segment={segment} />
 
                 <div className="leg-info">
                   <strong>

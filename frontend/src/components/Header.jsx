@@ -1,17 +1,20 @@
+import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import ProfilePage from '../pages/ProfilePage'
 import { LANGUAGES, useI18n } from '../i18n/I18nProvider'
 import '../styles/Header.css'
 
 const links = [
   { to: '/', key: 'nav.trips', end: true },
+  { to: '/linhas', key: 'nav.lines' },
   { to: '/bilhetes', key: 'nav.tickets' },
-  { to: '/perfil', key: 'nav.profile' },
 ]
 
 function Header() {
   const { pathname } = useLocation()
   const { t, lang, setLang } = useI18n()
   const isCheckout = pathname.startsWith('/pagamento')
+  const [profileOpen, setProfileOpen] = useState(false)
 
   return (
     <header className="topbar">
@@ -59,11 +62,19 @@ function Header() {
           ))}
         </div>
 
-        <Link className="user-link" to="/perfil">
-          <div className="avatar">A</div>
+        <button
+          className="user-link"
+          type="button"
+          aria-label={t('nav.openProfile')}
+          aria-expanded={profileOpen}
+          onClick={() => setProfileOpen((open) => !open)}
+        >
+          <span className="avatar">A</span>
           <span className="user-name">Ana</span>
-        </Link>
+        </button>
       </div>
+
+      {profileOpen && <ProfilePage onClose={() => setProfileOpen(false)} />}
     </header>
   )
 }

@@ -9,9 +9,12 @@ public final class Topics {
     public static final String VALID = "map.gtfs.valid";
     public static final String NORMALIZED = "map.gtfs.normalized";
     public static final String REJECTED = "map.gtfs.rejected";
+    /** Bilhetes emitidos pelo backend para envio de email através do Camel. */
+    public static final String BILHETES_EMITIDOS = "pentamove.bilhetes.emitidos";
 
     /** Recolha de GPS (simulador): posições válidas e posições com dados avariados. */
     public static final String GPS_POSITIONS = "map.gps.positions";
+    public static final String GPS_SNAPSHOTS = "map.gps.snapshots";
     public static final String GPS_REJECTED = "map.gps.rejected";
 
     private Topics() {

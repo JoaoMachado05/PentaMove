@@ -189,3 +189,14 @@
     padding: 4px 6px;
   }
 }
+
+.user-link {
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-link {
+  border: 0;
+  background: transparent;
+}
+

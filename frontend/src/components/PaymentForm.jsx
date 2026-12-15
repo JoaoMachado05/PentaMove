@@ -227,7 +227,7 @@ function PaymentForm({ trip }) {
           <h3 className="payment-section-title">{t('pay.method')}</h3>
 
           <div className="payment-option selected">
-            <div className="mbway-logo">MB WAY</div>
+            <img className="mbway-logo" src="/logos/mbway.webp" alt="" width="58" height="33" />
 
             <div className="payment-option-text">
               <strong>MB WAY</strong>

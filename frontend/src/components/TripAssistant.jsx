@@ -11,10 +11,12 @@ function tripDate(trip) {
   return local.toISOString().slice(0, 10)
 }
 
-function periodOf(time) {
-  const hour = Number((time ?? '').split(':')[0])
-  if (Number.isNaN(hour)) return null
-  return hour < 12 ? 'manha' : hour < 18 ? 'tarde' : 'noite'
+/** Hora do regresso: a sugerida pela IA, ou 3 horas depois da chegada, ou 17:00. */
+function returnTime(suggestion, arrival) {
+  if (/^\d{2}:\d{2}$/.test(suggestion ?? '')) return suggestion
+  const [h, m] = (arrival ?? '').split(':').map(Number)
+  if (Number.isNaN(h) || Number.isNaN(m)) return '17:00'
+  return `${String(Math.min(h + 3, 22)).padStart(2, '0')}:${String(m).padStart(2, '0')}`
 }
 
 /**
@@ -48,7 +50,7 @@ function TripAssistant({ trip }) {
           origin: trip.destination,
           destination: trip.origin,
           date: tripDate(trip),
-          period: periodOf(plan?.returnSuggestion) ?? periodOf(trip.arrival) ?? 'tarde',
+          time: returnTime(plan?.returnSuggestion, trip.arrival),
         },
       },
     })

@@ -111,7 +111,7 @@ def vehicles(
     return {
         "simulation": True, "source": "GTFS estático — posições estimadas, NÃO GPS real",
         "timestamp": instant.isoformat(timespec="seconds"), "total": len(result),
-        "operators": len(selected), "vehicles": result,
+        "operators": len(selected), "operatorIds": [e.operator_id for e in selected], "vehicles": result,
     }
 
 

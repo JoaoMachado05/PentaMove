@@ -5,7 +5,7 @@
  *
  * Ao mudar este ficheiro, aumentar a versão para os telemóveis descarregarem a nova.
  */
-const VERSION = 'pentamove-v1'
+const VERSION = 'pentamove-v2'
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
 
   // Só trata pedidos GET do próprio site. A API (backend) passa sempre direto.
-  if (request.method !== 'GET' || url.origin !== self.location.origin) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname === '/api/vehicles') {
     return
   }
 

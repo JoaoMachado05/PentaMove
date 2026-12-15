@@ -1,25 +1,23 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import '../styles/HomePage.css'
 import { searchRoutes } from '../services/routeService'
 import { createReservation } from '../services/reservationService'
+import { getOperatorLogo } from '../utils/operatorLogos'
 import { modeKey, useI18n } from '../i18n/I18nProvider'
 
-/**
- * Página inicial – pesquisa de viagens (UC 3.1 Planear Viagem de A para B).
- *
- * O formulário e o aspeto estão feitos. Os percursos ainda são dados de demonstração
- * (DEMO_ROUTES): quando o motor de rotas estiver pronto, basta trocar a função
- * searchRoutes() por uma chamada à API, que devolva percursos com o mesmo formato.
- */
+const TripMapPicker = lazy(() => import('../components/TripMapPicker'))
 
 const CITIES = ['Braga', 'Barcelos', 'Guimarães', 'Vila Nova de Famalicão', 'Viana do Castelo']
 
 const OPERATORS = [
-  { code: 'TUB', name: 'Transportes Urbanos de Braga', type: 'Autocarro' },
-  { code: 'GUIMABUS', name: 'Guimabus', type: 'Autocarro' },
-  { code: 'TRANSDEV', name: 'Transdev', type: 'Autocarro' },
-  { code: 'CP', name: 'CP – Comboios de Portugal', type: 'Comboio' },
+  { logo: 'tub.png', name: 'Transportes Urbanos de Braga' },
+  { logo: 'guimabus.png', name: 'Guimabus' },
+  { logo: 'cp.webp', name: 'CP – Comboios de Portugal' },
+  { logo: 'tuba.png', name: 'Transportes Urbanos de Barcelos' },
+  { logo: 'mobiave.svg', name: 'MobiAve' },
+  { logo: 'cimave.png', name: 'CIM Ave' },
+  { logo: 'cimcavado.png', name: 'CIM Cavado' },
 ]
 
 const STEPS = ['1', '2', '3']
@@ -28,47 +26,26 @@ function today() {
   return new Date().toISOString().slice(0, 10)
 }
 
-// Em vez de uma hora exata, o passageiro escolhe um período e vê todas as viagens que partem nele.
-const PERIODS = [
-  { id: 'manha', start: '06:00', end: '12:00' },
-  { id: 'tarde', start: '12:00', end: '18:00' },
-  { id: 'noite', start: '18:00', end: '23:59' },
-]
-
-function currentPeriod() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'manha' : hour < 18 ? 'tarde' : 'noite'
-}
-
-function minutesOf(time) {
-  const [h, m] = time.split(':').map(Number)
-  return h * 60 + m
-}
-
-/** Início e fim da pesquisa. Se for hoje e o período já começou, começa agora. */
-function searchInterval(date, periodId) {
-  const period = PERIODS.find((p) => p.id === periodId) ?? PERIODS[0]
-  let start = period.start
-  if (date === today()) {
-    const now = new Date().toTimeString().slice(0, 5)
-    if (now > start) start = now
-  }
-  return { period, start, end: period.end, minutes: minutesOf(period.end) - minutesOf(start) }
+function nextHour() {
+  const d = new Date()
+  d.setHours(d.getHours() + 1, 0, 0, 0)
+  return d.toTimeString().slice(0, 5)
 }
 
 function HomePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { t, money: formatPrice } = useI18n()
-  // Vindo do assistente ("Comprar o regresso"): a pesquisa já vem preenchida com a volta.
+  // Vindo do assistente de viagem ("Comprar o regresso"): a pesquisa já vem preenchida com a volta.
   const returnTrip = location.state?.returnTrip
   const [form, setForm] = useState(() => ({
     origin: returnTrip?.origin ?? 'Braga',
     destination: returnTrip?.destination ?? 'Viana do Castelo',
     date: returnTrip?.date && returnTrip.date >= today() ? returnTrip.date : today(),
-    period: returnTrip?.period ?? currentPeriod(),
+    time: returnTrip?.time ?? nextHour(),
   }))
-  const [routes, setRoutes] = useState(null)
+  const [mapOpen, setMapOpen] = useState(false)
+  const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [choosing, setChoosing] = useState({ routeId: null, error: '', duplicate: false })
@@ -97,19 +74,21 @@ function HomePage() {
     return
   }
 
-  if (!form.date || !form.period) {
-    setError(t('home.error.when'))
-    return
-  }
+  if (!form.date || !form.time) {
+  setError(t('home.error.whenTime'))
+  return
+}
 
-  const interval = searchInterval(form.date, form.period)
-  if (interval.minutes <= 0) {
-    setError(t('home.error.periodOver', { period: t(`home.period.${interval.period.id}`) }))
-    return
-  }
+if (
+  form.date === today() &&
+  form.time < new Date().toTimeString().slice(0, 5)
+) {
+  setError(t('home.error.past'))
+  return
+}
 
   setError('')
-  setRoutes(null)
+  setResult(null)
   setLoading(true)
 
   try {
@@ -117,12 +96,9 @@ function HomePage() {
       ...form,
       origin,
       destination,
-      time: interval.start,
-      endTime: interval.end,
-      windowMinutes: interval.minutes,
     })
 
-    setRoutes(results)
+    setResult({ routes: results, origin, destination, date: form.date })
   } catch (err) {
     setError(err.message || t('home.error.engine'))
   } finally {
@@ -139,11 +115,11 @@ function HomePage() {
   async function handleChoose(route, allowDuplicate = false) {
     setChoosing({ routeId: route.id, error: '', duplicate: false })
     try {
-      const departureAt = new Date(`${form.date}T${route.departure}:00`)
+      const departureAt = new Date(`${result.date}T${route.departure}:00`)
       const reservation = await createReservation({
         allowDuplicate,
-        origin: form.origin,
-        destination: form.destination,
+        origin: result.origin,
+        destination: result.destination,
         departureAt: Number.isNaN(departureAt.getTime()) ? null : departureAt.toISOString(),
         legs: route.legs
           .filter((leg) => leg.mode !== 'A pé')
@@ -162,8 +138,8 @@ function HomePage() {
           trip: {
             id: route.id,
             reservationId: reservation.id,
-            origin: form.origin,
-            destination: form.destination,
+            origin: result.origin,
+            destination: result.destination,
             departure: route.departure,
             departureAt: reservation.departureAt,
             arrival: route.arrival,
@@ -210,7 +186,7 @@ function HomePage() {
       </section>
 
       <div className="home-content">
-        {returnTrip && !routes && <p className="return-hint">↩ {t('home.returnTrip')}</p>}
+        {returnTrip && !result && <p className="return-hint">↩ {t('home.returnTrip')}</p>}
 
         <form className="search-card" onSubmit={handleSearch} noValidate>
           <div className="search-places">
@@ -223,6 +199,10 @@ function HomePage() {
                 placeholder={t('home.originPlaceholder')}
               />
             </label>
+
+            <button type="button" className="map-toggle" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
+              {t('home.openMap')}
+            </button>
 
             <button type="button" className="swap-button" onClick={swap} aria-label={t('home.swap')}>
               ⇄
@@ -245,18 +225,21 @@ function HomePage() {
           </label>
 
           <label className="search-field search-small">
-            <span>{t('home.period')}</span>
-            <select value={form.period} onChange={(e) => update('period', e.target.value)}>
-              {PERIODS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {t(`home.period.${p.id}`)}
-                </option>
-              ))}
-            </select>
+            <span>{t('home.time')}</span>
+            <input
+              type="time"
+              value={form.time}
+              onChange={(e) => update('time', e.target.value)}
+              required
+            />
           </label>
 
           <button type="submit" className="search-button" disabled={loading}>
             {loading ? t('home.searching') : t('home.search')}
+          </button>
+
+          <button type="button" className="map-toggle map-toggle-mobile" aria-haspopup="dialog" onClick={() => setMapOpen(true)}>
+            {t('home.openMap')}
           </button>
 
           <datalist id="pentamove-cities">
@@ -268,24 +251,34 @@ function HomePage() {
           {error && <p className="search-error">{error}</p>}
         </form>
 
-        {routes && (
+        {mapOpen && (
+          <Suspense fallback={<p role="status">{t('home.mapLoading')}</p>}>
+            <TripMapPicker origin={form.origin} destination={form.destination}
+              onClose={() => setMapOpen(false)}
+              onApply={(places) => {
+                setForm((current) => ({ ...current, ...places }))
+                setError('')
+                setMapOpen(false)
+              }}
+            />
+          </Suspense>
+        )}
+
+        {result && (
           <section className="results" aria-live="polite">
             <div className="results-header">
-              <div>
-                <p className="eyebrow">{t('home.results')}</p>
-                <h2>
-                  {form.origin} → {form.destination}
-                </h2>
-              </div>
-              <span className="demo-badge">{t('home.engine')}</span>
+              <p className="eyebrow">{t('home.results')}</p>
+              <h2>
+                {result.origin} → {result.destination}
+              </h2>
             </div>
 
-            {routes.length === 0 && (
-              <p className="search-error">{t('home.noResults')}</p>
+            {result.routes.length === 0 && (
+              <p className="search-error">{t('home.noResultsTime')}</p>
             )}
 
             <ul className="route-list">
-              {routes.map((route) => (
+              {result.routes.map((route) => (
                 <li key={route.id} className="route-card">
                   <div className="route-times">
                     <strong>{route.departure}</strong>
@@ -296,15 +289,22 @@ function HomePage() {
                   <div className="route-info">
                     <span className="route-tag">{route.tag}</span>
                     <div className="route-legs">
-                      {route.legs.map((leg, index) => (
-                        <span key={index} className="route-leg">
-                          {index > 0 && <span className="leg-arrow">›</span>}
-                          <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
-                          <span className="leg-label">
-                            {t(modeKey(leg.mode))} · {leg.label}
+                      {route.legs.map((leg, index) => {
+                        const logo = getOperatorLogo(leg)
+                        return (
+                          <span key={index} className="route-leg">
+                            {index > 0 && <span className="leg-arrow">›</span>}
+                            {logo ? (
+                              <img className="route-operator-logo" src={logo} alt={leg.operator} />
+                            ) : (
+                              <span className={`leg-badge ${leg.operator.toLowerCase()}`}>{leg.operator}</span>
+                            )}
+                            <span className="leg-label">
+                              {t(modeKey(leg.mode))} · {leg.label}
+                            </span>
                           </span>
-                        </span>
-                      ))}
+                        )
+                      })}
                     </div>
                     <span className="route-meta">
                       {route.duration} ·{' '}
@@ -373,18 +373,16 @@ function HomePage() {
         </section>
 
         <section className="operators">
-          <p className="eyebrow">{t('home.operators')}</p>
-          <ul className="operator-list">
-            {OPERATORS.map((operator) => (
-              <li key={operator.code} className="operator-item">
-                <span className={`leg-badge ${operator.code.toLowerCase()}`}>{operator.code}</span>
-                <div>
-                  <strong>{operator.name}</strong>
-                  <span>{t(modeKey(operator.type))}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <h2 className="eyebrow">{t('home.operators')}</h2>
+          <div className="operator-window">
+            <ul className="operator-list">
+              {[...OPERATORS, ...OPERATORS].map(({ name, logo }, index) => (
+                <li key={index} aria-hidden={index >= OPERATORS.length || undefined}>
+                  <img src={`/logos/${logo}`} alt={index < OPERATORS.length ? name : ''} />
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       </div>
     </div>

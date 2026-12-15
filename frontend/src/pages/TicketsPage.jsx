@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { QRCodeSVG } from 'qrcode.react'
 import { cancelTrip, clearHistory, getMyTickets, validateTicket } from '../services/ticketService'
+import { getOperatorLogo } from '../utils/operatorLogos'
 import { useI18n } from '../i18n/I18nProvider'
 import '../styles/TicketsPage.css'
 
@@ -59,6 +60,24 @@ function tripLabel(trip, allTickets) {
     return { key: 'tickets.tripDone', className: 'utilizado' }
   }
   return null
+}
+
+function TicketOperator({ ticket }) {
+  const [unavailableLogo, setUnavailableLogo] = useState(null)
+  const logo = getOperatorLogo(ticket)
+
+  if (logo && logo !== unavailableLogo) {
+    return (
+      <img
+        className="ticket-operator-logo"
+        src={logo}
+        alt={ticket.operatorName || ticket.operator}
+        onError={() => setUnavailableLogo(logo)}
+      />
+    )
+  }
+
+  return <span className={`leg-badge ${ticket.operator.toLowerCase()}`}>{ticket.operator}</span>
 }
 
 function TicketsPage() {
@@ -332,7 +351,7 @@ function TicketsPage() {
                   <li key={ticket.ticketId} className={`tk-ticket ${ticket.status.toLowerCase()}`}>
                     <div className="ticket-main">
                       <div className="ticket-top">
-                        <span className={`leg-badge ${ticket.operator.toLowerCase()}`}>{ticket.operator}</span>
+                        <TicketOperator ticket={ticket} />
                         <span className="ticket-transport">
                           {ticket.transport === 'COMBOIO' ? t('mode.train') : t('mode.bus')} · {t('tickets.leg', { n: ticket.seq })}
                         </span>
@@ -419,7 +438,7 @@ function TicketsPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="qr-dialog-top">
-              <span className={`leg-badge ${openTicket.operator.toLowerCase()}`}>{openTicket.operator}</span>
+              <TicketOperator ticket={openTicket} />
               <button type="button" className="qr-close" onClick={closeQr} aria-label={t('tickets.close')}>
                 ✕
               </button>
