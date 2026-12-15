@@ -29,6 +29,9 @@ public class NormalizacaoRoute extends PipelineRoute {
                 .process(e -> {
                     ObjectNode msg = remember(e);
                     ObjectNode out = "FEED_END".equals(msg.path("type").asText()) ? msg : Batches.normalize(msg);
+                    logStep(msg, "FEED_END".equals(msg.path("type").asText()) ? "FEED_END (passa)"
+                            : "lote " + msg.path("batch").asInt() + " " + msg.path("file").asText()
+                              + ": correções " + out.path("corrections"));
                     e.getIn().setBody(Messages.write(out));
                     keyByFeed(e, msg.path("feedId").asText());
                 })

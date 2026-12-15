@@ -30,9 +30,19 @@ public final class Messages {
         return node;
     }
 
-    /** Novo envelope (novo messageId e producedAt) para o mesmo feed. */
+    /** Novo envelope (novo messageId e producedAt) para o mesmo feed, com o mesmo traceId. */
     public static ObjectNode envelopeFrom(ObjectNode source) {
-        return envelope(source.path("feedId").asText(), source.path("source").asText());
+        ObjectNode node = envelope(source.path("feedId").asText(), source.path("source").asText());
+        copyTrace(source, node);
+        return node;
+    }
+
+    /**
+     * traceId: o messageId da mensagem de map.gtfs.raw, copiado para todas as mensagens desse feed
+     * (lotes, FEED_END e erros). Com ele segue-se um feed nos logs de todas as rotas e réplicas.
+     */
+    public static void copyTrace(ObjectNode from, ObjectNode to) {
+        if (from.hasNonNull("traceId")) to.put("traceId", from.get("traceId").asText());
     }
 
     public static ObjectNode parse(String json) {

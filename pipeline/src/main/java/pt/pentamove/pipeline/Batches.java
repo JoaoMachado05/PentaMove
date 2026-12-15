@@ -51,9 +51,11 @@ public final class Batches {
             Map<String, String> record = asMap(header, row);
             Optional<Validator.Problem> problem = Validator.validate(file, record);
             if (problem.isPresent()) {
-                rejections.add(Messages.rejection(batch.path("feedId").asText(), batch.path("source").asText(),
+                ObjectNode rejection = Messages.rejection(batch.path("feedId").asText(), batch.path("source").asText(),
                         failedAt, sourceTopic, file, line, recordId(file, record), record,
-                        problem.get().reasonCode(), problem.get().reason()));
+                        problem.get().reasonCode(), problem.get().reason());
+                Messages.copyTrace(batch, rejection);
+                rejections.add(rejection);
             } else {
                 kept.add(row);
             }

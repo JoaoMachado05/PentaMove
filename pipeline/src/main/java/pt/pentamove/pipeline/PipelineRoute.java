@@ -17,6 +17,7 @@ public abstract class PipelineRoute extends RouteBuilder {
 
     static final String FEED_ID = "pentamoveFeedId";
     static final String SOURCE = "pentamoveSource";
+    static final String TRACE_ID = "pentamoveTraceId";
 
     protected final PipelineConfig config;
     protected final Logger logger = LoggerFactory.getLogger(getClass());
@@ -47,11 +48,25 @@ public abstract class PipelineRoute extends RouteBuilder {
         exchange.getIn().setHeader(KafkaConstants.KEY, feedId);
     }
 
+    /**
+     * Uma linha de log por mensagem tratada: com o traceId segue-se um feed de ponta a ponta,
+     * e com a instância vê-se que réplica tratou cada lote (teste de elasticidade).
+     */
+    protected void logStep(ObjectNode msg, String detail) {
+        logger.info("[{}] {} trace={} feed={} {}", config.instanceId(), routeName(),
+                shortTrace(msg.path("traceId").asText("-")), msg.path("feedId").asText(), detail);
+    }
+
+    static String shortTrace(String traceId) {
+        return traceId.length() > 8 ? traceId.substring(0, 8) : traceId;
+    }
+
     /** Guarda o feedId e a fonte da mensagem recebida, para pôr no erro se algo falhar. */
     protected static ObjectNode remember(Exchange exchange) {
         ObjectNode msg = Messages.parse(exchange.getIn().getBody(String.class));
         exchange.setProperty(FEED_ID, msg.path("feedId").asText());
         exchange.setProperty(SOURCE, msg.path("source").asText());
+        exchange.setProperty(TRACE_ID, msg.path("traceId").asText(""));
         return msg;
     }
 
@@ -100,7 +115,10 @@ public abstract class PipelineRoute extends RouteBuilder {
         String feedId = exchange.getProperty(FEED_ID, "desconhecido", String.class);
         String source = exchange.getProperty(SOURCE, "", String.class);
         ObjectNode rejection = Messages.rejection(feedId, source, routeName(), sourceTopic(), null, 0, null, null, reasonCode, reason);
-        logger.warn("{} rejeitou o feed {}: {} {}", routeName(), feedId, reasonCode, reason);
+        String trace = exchange.getProperty(TRACE_ID, "", String.class);
+        if (!trace.isEmpty()) rejection.put("traceId", trace);
+        logger.warn("[{}] {} trace={} rejeitou o feed {}: {} {}", config.instanceId(), routeName(), shortTrace(trace),
+                feedId, reasonCode, reason);
         exchange.getIn().setBody(Messages.write(rejection));
         keyByFeed(exchange, feedId);
     }
