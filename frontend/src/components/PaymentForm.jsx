@@ -6,7 +6,6 @@ import {
   issueTickets,
 } from '../services/paymentService'
 import StatusMessage from './StatusMessage'
-import TripAssistant from './TripAssistant'
 import { useI18n } from '../i18n/I18nProvider'
 import '../styles/PaymentForm.css'
 
@@ -368,8 +367,6 @@ function PaymentForm({ trip }) {
               type={status?.type}
             />
           </div>
-
-          <TripAssistant trip={selectedTrip} />
         </section>
       )}
     </aside>
