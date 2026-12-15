@@ -57,6 +57,7 @@ public class PipelineApp {
             add(main, config, started, "extracao-gtfs", () -> new ExtracaoRoute(config));
             add(main, config, started, "validacao-gtfs", () -> new ValidacaoRoute(config));
             add(main, config, started, "normalizacao-gtfs", () -> new NormalizacaoRoute(config));
+            add(main, config, started, "uniformizar-nomes", () -> new UniformizarNomesRoute(config));
             add(main, config, started, "publicacao-gtfs", () -> new PublicacaoRoute(config, repository));
             add(main, config, started, "registo-erros-gtfs", () -> new RegistoErrosRoute(config, repository));
             if (config.runs("importacao-gtfs")) System.out.println("Ingestão GTFS: pasta de entrada " + config.inbox());
