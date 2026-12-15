@@ -6,6 +6,8 @@ import {
   issueTickets,
 } from '../services/paymentService'
 import StatusMessage from './StatusMessage'
+import TripAssistant from './TripAssistant'
+import { useI18n } from '../i18n/I18nProvider'
 import '../styles/PaymentForm.css'
 
 const DEFAULT_TRIP = {
@@ -32,13 +34,8 @@ const DEFAULT_TRIP = {
   ],
 }
 
-const formatPrice = (value) =>
-  Number(value).toLocaleString('pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-  })
-
 function PaymentForm({ trip }) {
+  const { t, money: formatPrice } = useI18n()
   const selectedTrip = trip ?? DEFAULT_TRIP
   const segments = selectedTrip.segments ?? []
   // Os troços a pé aparecem no resumo, mas não se pagam nem têm bilhete.
@@ -70,7 +67,7 @@ function PaymentForm({ trip }) {
     if (!/^[0-9]{9}$/.test(phoneNumber)) {
       setStatus({
         type: 'error',
-        message: 'Introduz um número de telemóvel com 9 dígitos.',
+        message: t('pay.err.phone'),
       })
       return
     }
@@ -78,7 +75,7 @@ function PaymentForm({ trip }) {
     if (paidSegments.length === 0) {
       setStatus({
         type: 'error',
-        message: 'O percurso não contém etapas para pagar.',
+        message: t('pay.err.noLegs'),
       })
       return
     }
@@ -95,7 +92,7 @@ function PaymentForm({ trip }) {
     ) {
       setStatus({
         type: 'error',
-        message: 'O percurso contém etapas com dados ou preços inválidos.',
+        message: t('pay.err.badLegs'),
       })
       return
     }
@@ -103,7 +100,7 @@ function PaymentForm({ trip }) {
     setLoading(true)
     setStatus({
       type: 'info',
-      message: 'A enviar o pedido de pagamento...',
+      message: t('pay.msg.sending'),
     })
 
     try {
@@ -122,7 +119,7 @@ function PaymentForm({ trip }) {
       })
 
       if (data?.status !== 'PEDIDO_RECEBIDO' || !data?.paymentId) {
-        throw new Error('O servidor não confirmou a receção do pedido.')
+        throw new Error(t('pay.err.notReceived'))
       }
 
       setPaymentId(data.paymentId)
@@ -132,12 +129,12 @@ function PaymentForm({ trip }) {
 
       setStatus({
         type: 'success',
-        message: 'Pedido recebido. O pagamento aguarda confirmação.',
+        message: t('pay.msg.received'),
       })
     } catch (error) {
       setStatus({
         type: 'error',
-        message: error.message || 'Não foi possível enviar o pedido.',
+        message: error.message || t('pay.err.send'),
       })
     } finally {
       setLoading(false)
@@ -153,19 +150,19 @@ function PaymentForm({ trip }) {
       const data = await confirmPayment(paymentId)
 
       if (data?.status !== 'PAGAMENTO_CONFIRMADO') {
-        throw new Error('O pagamento ainda não está confirmado.')
+        throw new Error(t('pay.err.notConfirmed'))
       }
 
       setConfirmed(true)
 
       setStatus({
         type: 'success',
-        message: 'Pagamento confirmado. Já podes emitir os bilhetes.',
+        message: t('pay.msg.confirmed'),
       })
     } catch (error) {
       setStatus({
         type: 'error',
-        message: error.message || 'Não foi possível confirmar o pagamento.',
+        message: error.message || t('pay.err.confirm'),
       })
     } finally {
       setLoading(false)
@@ -178,7 +175,7 @@ function PaymentForm({ trip }) {
     setLoading(true)
     setStatus({
       type: 'info',
-      message: 'A emitir os bilhetes...',
+      message: t('pay.msg.issuing'),
     })
 
     try {
@@ -186,7 +183,7 @@ function PaymentForm({ trip }) {
 
       if (!Array.isArray(data) || data.length !== paidSegments.length) {
         throw new Error(
-          `Esperavam-se ${paidSegments.length} bilhetes, mas o servidor devolveu ${Array.isArray(data) ? data.length : 0}.`,
+          t('pay.err.count', { expected: paidSegments.length, got: Array.isArray(data) ? data.length : 0 }),
         )
       }
 
@@ -194,12 +191,12 @@ function PaymentForm({ trip }) {
 
       setStatus({
         type: 'success',
-        message: `${data.length} bilhete(s) emitido(s) com sucesso na simulação.`,
+        message: t('pay.msg.issued', { n: data.length }),
       })
     } catch (error) {
       setStatus({
         type: 'error',
-        message: error.message || 'Falha na emissão dos bilhetes.',
+        message: error.message || t('pay.err.issue'),
       })
     } finally {
       setLoading(false)
@@ -212,9 +209,9 @@ function PaymentForm({ trip }) {
         <>
           <div className="payment-heading">
             <div>
-              <p className="eyebrow">FINALIZAR COMPRA</p>
-              <h2>Pagamento</h2>
-              <span className="payment-caption">Total a pagar</span>
+              <p className="eyebrow">{t('pay.kicker')}</p>
+              <h2>{t('pay.title')}</h2>
+              <span className="payment-caption">{t('pay.totalToPay')}</span>
             </div>
 
             <strong className="payment-total">
@@ -224,26 +221,24 @@ function PaymentForm({ trip }) {
 
           <div className="payment-notice">
             <span aria-hidden="true">ⓘ</span>
-            <span>Confirma os dados antes de prosseguir.</span>
+            <span>{t('pay.notice')}</span>
           </div>
 
-          <h3 className="payment-section-title">
-            Método de pagamento
-          </h3>
+          <h3 className="payment-section-title">{t('pay.method')}</h3>
 
           <div className="payment-option selected">
             <img className="mbway-logo" src="/logos/mbway.webp" alt="" width="58" height="33" />
 
             <div className="payment-option-text">
               <strong>MB WAY</strong>
-              <span>Autorização através da aplicação</span>
+              <span>{t('pay.mbwayText')}</span>
             </div>
 
-            <span className="selected-radio" aria-label="Selecionado" />
+            <span className="selected-radio" aria-label={t('pay.selected')} />
           </div>
 
           <form onSubmit={handlePayment}>
-            <label htmlFor="phone">Número de telemóvel</label>
+            <label htmlFor="phone">{t('pay.phone')}</label>
 
             <div className="phone-input">
               <span className="phone-prefix">🇵🇹 +351</span>
@@ -276,8 +271,8 @@ function PaymentForm({ trip }) {
                 disabled={loading}
               >
                 {loading
-                  ? 'A enviar pedido...'
-                  : `Confirmar e pagar · ${formatPrice(totalPrice)}`}
+                  ? t('pay.sending')
+                  : t('pay.payButton', { total: formatPrice(totalPrice) })}
               </button>
             )}
           </form>
@@ -290,8 +285,8 @@ function PaymentForm({ trip }) {
               disabled={loading}
             >
               {loading
-                ? 'A confirmar...'
-                : 'Simular confirmação do pagamento'}
+                ? t('pay.confirming')
+                : t('pay.simulate')}
             </button>
           )}
 
@@ -302,7 +297,7 @@ function PaymentForm({ trip }) {
               onClick={handleIssueTickets}
               disabled={loading}
             >
-              {loading ? 'A emitir bilhetes...' : 'Emitir bilhetes'}
+              {loading ? t('pay.issuing') : t('pay.issue')}
             </button>
           )}
 
@@ -315,27 +310,23 @@ function PaymentForm({ trip }) {
 
           {confirmed && (
             <div className="payment-confirmed">
-              <strong>Pagamento confirmado</strong>
-              <span>Referência: {paymentId}</span>
+              <strong>{t('pay.confirmed')}</strong>
+              <span>{t('pay.reference', { ref: paymentId })}</span>
             </div>
           )}
 
-          <p className="payment-terms">
-            Ao continuar, aceitas as condições de compra e transporte.
-          </p>
+          <p className="payment-terms">{t('pay.terms')}</p>
 
           <div className="secure-note">
             <span aria-hidden="true">✓</span>
-            <span>Transação simulada · PentaMove</span>
+            <span>{t('pay.simulatedTx')}</span>
           </div>
         </>
       ) : (
         <section className="tickets-result">
-          <p className="eyebrow">COMPRA CONCLUÍDA</p>
-          <h2>Os teus bilhetes</h2>
-          <p>
-            Pagamento confirmado · Total: {formatPrice(paymentAmount)}
-          </p>
+          <p className="eyebrow">{t('pay.done.kicker')}</p>
+          <h2>{t('pay.done.title')}</h2>
+          <p>{t('pay.done.total', { total: formatPrice(paymentAmount) })}</p>
 
           {tickets.map((ticket) => (
             <article className="issued-ticket" key={ticket.ticketId}>
@@ -348,7 +339,7 @@ function PaymentForm({ trip }) {
                   {ticket.origin} → {ticket.destination}
                 </h3>
 
-                <p>Referência: {ticket.ticketId}</p>
+                <p>{t('pay.reference', { ref: ticket.ticketId })}</p>
 
                 <strong>
                   {formatPrice(ticket.amount)}
@@ -361,18 +352,15 @@ function PaymentForm({ trip }) {
                   size={150}
                   level="M"
                   includeMargin
-                  title={`QR code do bilhete ${ticket.operator}`}
+                  title={t('pay.done.qrTitle', { operator: ticket.operator })}
                 />
 
-                <span>QR code de demonstração</span>
+                <span>{t('pay.done.qrDemo')}</span>
               </div>
             </article>
           ))}
 
-          <p className="simulation-note">
-            Bilhetes e códigos QR de demonstração.
-            Não são válidos para viajar.
-          </p>
+          <p className="simulation-note">{t('pay.done.note')}</p>
 
           <div aria-live="polite">
             <StatusMessage
@@ -380,6 +368,8 @@ function PaymentForm({ trip }) {
               type={status?.type}
             />
           </div>
+
+          <TripAssistant trip={selectedTrip} />
         </section>
       )}
     </aside>

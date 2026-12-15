@@ -1,0 +1,193 @@
+/* Assistente de viagem (depois da compra) */
+.trip-assistant {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #cfe7da;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #f1faf5 0%, #ffffff 55%);
+}
+
+.ta-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ta-head h3 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.ta-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: 17px;
+}
+
+.ta-choices {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.ta-choice {
+  flex: 1;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 700;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.ta-choice:hover {
+  border-color: #8cc9ad;
+  box-shadow: 0 0 0 3px rgba(8, 116, 67, 0.1);
+}
+
+.ta-loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 0;
+  color: var(--muted);
+}
+
+.ta-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: ta-pulse 1s infinite ease-in-out;
+}
+
+.ta-dot:nth-child(2) { animation-delay: 0.15s; }
+.ta-dot:nth-child(3) { animation-delay: 0.3s; margin-right: 6px; }
+
+@keyframes ta-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.ta-error {
+  margin: 14px 0 0;
+  color: #b42318;
+}
+
+.ta-places {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ta-place {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.ta-place-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ta-cat {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #3b4a61;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ta-cat-comer, .ta-cat-doces { background: #fff3e6; color: #a04c00; }
+.ta-cat-miradouro, .ta-cat-jardim, .ta-cat-praia { background: #e8f6ee; color: #0b6b3d; }
+.ta-cat-museu, .ta-cat-monumento { background: #eef0ff; color: #3a3fa0; }
+
+.ta-walk {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ta-place h4 {
+  margin: 8px 0 4px;
+  font-size: 16px;
+}
+
+.ta-why {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-style: italic;
+}
+
+.ta-desc,
+.ta-tip {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ta-map {
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ta-return {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f5f9;
+}
+
+.ta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ta-buy-return {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 700;
+}
+
+.ta-buy-return:hover {
+  background: var(--green-hover);
+}
+
+.ta-link {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.ta-badge {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .ta-choices { flex-direction: column; }
+}

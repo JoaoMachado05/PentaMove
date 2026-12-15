@@ -2,10 +2,11 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { apiKey, importLibrary, mapId } from '../services/googleMaps'
 import '../styles/TripMapPicker.css'
 import { knownCoordinates } from '../services/routeService'
+import { useI18n } from '../i18n/I18nProvider'
 
 const fields = [
-  { key: 'origin', label: 'Origem', letter: 'A', color: '#087443' },
-  { key: 'destination', label: 'Destino', letter: 'B', color: '#172b45' },
+  { key: 'origin', label: 'home.originPlaceholder', letter: 'A', color: '#087443' },
+  { key: 'destination', label: 'home.destinationPlaceholder', letter: 'B', color: '#172b45' },
 ]
 
 function formatPoint({ lat, lng }) {
@@ -13,13 +14,14 @@ function formatPoint({ lat, lng }) {
 }
 
 export default function TripMapPicker({ origin, destination, onApply, onClose }) {
+  const { t } = useI18n()
   const dialog = useRef(null)
   const container = useRef(null)
   const updateMarkers = useRef(null)
   const [loadedMap, setLoadedMap] = useState(null)
   const [draft, setDraft] = useState({ origin, destination })
   const [active, setActive] = useState('origin')
-  const [error, setError] = useState(apiKey ? '' : 'Para abrir o mapa, configura VITE_GOOGLE_MAPS_API_KEY no frontend.')
+  const [error, setError] = useState(apiKey ? '' : t('map.noKey'))
 
   const pick = useEffectEvent((position) => {
     const value = formatPoint(position.toJSON())
@@ -84,7 +86,7 @@ export default function TripMapPicker({ origin, destination, onApply, onClose })
       setLoadedMap(map)
     }
     openMap().catch(() => {
-      if (!closed) setError('Não foi possível carregar o Google Maps. Verifica a ligação e a configuração da chave.')
+      if (!closed) setError(t('map.loadError'))
     })
     return () => {
       closed = true
@@ -105,27 +107,27 @@ export default function TripMapPicker({ origin, destination, onApply, onClose })
   return (
     <dialog ref={dialog} className="trip-map-dialog" aria-labelledby="trip-map-title"
       onCancel={(event) => { event.preventDefault(); onClose() }}>
-      <h2 id="trip-map-title">Escolher no mapa</h2>
-      <div className="trip-map-fields" role="group" aria-label="Ponto a marcar">
+      <h2 id="trip-map-title">{t('map.title')}</h2>
+      <div className="trip-map-fields" role="group" aria-label={t('map.point')}>
         {fields.map(({ key, label, letter }) => (
           <button key={key} type="button" aria-pressed={active === key} onClick={() => setActive(key)}>
-            <strong>{letter} · {label}</strong>
-            <span>{draft[key] || 'Por escolher'}</span>
+            <strong>{letter} · {t(label)}</strong>
+            <span>{draft[key] || t('map.notChosen')}</span>
           </button>
         ))}
       </div>
       {loadedMap ? (
         <p className="trip-map-hint">
           <span aria-live="polite">
-            {active === 'origin' ? 'Clica no mapa para marcar a origem.' : 'Clica no mapa para marcar o destino.'}
+            {active === 'origin' ? t('map.clickOrigin') : t('map.clickDestination')}
           </span>{' '}
-          Arrasta a ponta de cada pino até ao ponto exato.
+          {t('map.drag')}
         </p>
-      ) : <p role="status">{error || 'A carregar o Google Maps…'}</p>}
-      <div hidden={Boolean(error)} className="trip-map-canvas" ref={container} aria-label="Mapa para seleção de pontos" />
+      ) : <p role="status">{error || t('map.loading')}</p>}
+      <div hidden={Boolean(error)} className="trip-map-canvas" ref={container} aria-label={t('map.canvas')} />
       <div className="trip-map-actions">
-        <button type="button" className="choose-button" onClick={onClose}>Cancelar</button>
-        <button type="button" className="search-button" disabled={!loadedMap} onClick={() => onApply(draft)}>Usar seleção</button>
+        <button type="button" className="choose-button" onClick={onClose}>{t('map.cancel')}</button>
+        <button type="button" className="search-button" disabled={!loadedMap} onClick={() => onApply(draft)}>{t('map.apply')}</button>
       </div>
     </dialog>
   )

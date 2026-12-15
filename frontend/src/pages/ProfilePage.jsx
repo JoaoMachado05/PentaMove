@@ -1,8 +1,9 @@
-
 import { useState } from 'react'
+import { useI18n } from '../i18n/I18nProvider'
 import './ProfilePage.css'
 
 export default function ProfilePage({ onClose }) {
+  const { t } = useI18n()
   const [name] = useState('Ana')
   const [locality] = useState('Guimarães, Portugal')
 
@@ -15,19 +16,14 @@ export default function ProfilePage({ onClose }) {
         aria-labelledby="profile-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button
-          className="profile-close"
-          type="button"
-          aria-label="Fechar perfil"
-          onClick={onClose}
-        >
+        <button className="profile-close" type="button" aria-label={t('profile.close')} onClick={onClose}>
           ×
         </button>
 
         <div className="profile-heading">
-          <span className="profile-eyebrow">PERFIL</span>
-          <h2 id="profile-title">A minha conta</h2>
-          <p>Consulta os teus dados pessoais.</p>
+          <span className="profile-eyebrow">{t('profile.popupKicker')}</span>
+          <h2 id="profile-title">{t('profile.title')}</h2>
+          <p>{t('profile.subtitle')}</p>
         </div>
 
         <div className="profile-card profile-card-readonly">
