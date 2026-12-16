@@ -161,3 +161,15 @@ Estado dos feeds recebidos pelo pipeline Camel e erros registados (tabelas escri
 |---|---|---|
 | GET | `/api/gtfs/feeds` | Feeds recebidos: `feedId`, `source`, `feedDate`, `status` (RECEIVING, ACTIVE, SUPERSEDED, REJECTED, STALE, INCOMPLETE), `records`, `invalidRecords`, `correctedRecords`, `publishedFile`, `message` |
 | GET | `/api/gtfs/rejections?feedId=DEMO-2026-12-06` | Últimos 200 erros (opcionalmente de um feed): `failedAt`, `file`, `line`, `recordId`, `reasonCode`, `reason` |
+
+## Assistente de viagem
+
+Depois da compra, o site pergunta se a viagem é de passeio ou de trabalho. Em passeio, sugere sítios no destino
+escolhidos pela IA (Google Gemini, modelo `gemini-3.5-flash-lite`, rápido, com `gemini-3.8-flash` de reserva; plano gratuito) **só** a partir da tabela `places` (lista verificada, V8).
+Sem a variável `GEMINI_API_KEY` (e opcionalmente `GEMINI_MODEL`), ou se a IA falhar, devolve a lista base (`aiUsed: false`). A chave fica só no backend.
+
+| Método | Caminho | O que faz |
+|---|---|---|
+| POST | `/api/assistant/trip-plan` | Corpo `{city, purpose: LAZER\|TRABALHO, language: pt\|en\|es\|fr, arrival: "10:27", date: "2026-12-10"}`. Devolve `{purpose, aiUsed, intro, places: [{id, name, category, description, tip, why, walkMinutes, visitMinutes, lat, lon}], returnSuggestion}` |
+| GET | `/api/assistant/places?city=Viana do Castelo` | A lista verificada de sítios da cidade |
+| GET | `/api/assistant/status` | `{aiEnabled, provider, model}` |

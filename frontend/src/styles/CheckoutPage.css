@@ -137,6 +137,11 @@
     margin-bottom: 15px;
   }
 
+  .intro {
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
   .intro-copy h1 {
     font-size: 27px;
   }
@@ -147,20 +152,34 @@
   }
 
   .step-indicator {
-    gap: 7px;
-    padding: 12px 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8px, 8%) minmax(0, 1fr) minmax(8px, 8%) minmax(0, 1fr);
+    align-items: start;
+    gap: 4px;
+    padding: 12px 10px;
   }
 
   .step-item {
-    gap: 5px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .step {
+    width: 28px;
+    height: 28px;
   }
 
   .step-caption {
-    font-size: 10px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .step-connector {
-    max-width: 28px;
+    width: 100%;
+    margin-top: 14px;
   }
 }
 

@@ -18,6 +18,9 @@
   --border: #e4e8ef;
   --surface: #ffffff;
   --background: #f3f5f9;
+  --page-gutter: clamp(12px, 4vw, 32px);
+  --page-left: max(var(--page-gutter), env(safe-area-inset-left));
+  --page-right: max(var(--page-gutter), env(safe-area-inset-right));
 }
 
 * {
@@ -26,7 +29,6 @@
 
 body {
   margin: 0;
-  min-width: 320px;
   min-height: 100vh;
   background: var(--background);
 }

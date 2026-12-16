@@ -86,12 +86,15 @@ public class ImportacaoRoute extends PipelineRoute {
         repository.startFeed(feed, sha256, size, "RECEIVING", "A processar");
 
         ObjectNode raw = Messages.envelope(feed.feedId(), feed.source());
+        raw.put("traceId", raw.path("messageId").asText());
         raw.put("feedDate", feed.feedDate().toString());
         raw.put("zipPath", stored.toString());
         raw.put("sha256", sha256);
         raw.put("sizeBytes", size);
         exchange.getIn().setBody(Messages.write(raw));
         keyByFeed(exchange, feed.feedId());
+        exchange.setProperty(TRACE_ID, raw.path("traceId").asText());
+        logStep(raw, "recebido " + fileName + " (" + size / 1024 + " KB, sha256 " + sha256.substring(0, 12) + "…)");
     }
 
     static String sha256(Path file) throws IOException {

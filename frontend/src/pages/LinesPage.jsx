@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import TransitLineMap from '../components/TransitLineMap'
 import { lineName, loadLines, loadPatterns, loadTrips, loadStopTimes, loadVehicles } from '../services/linesService'
+import { useI18n } from '../i18n/I18nProvider'
 import '../styles/LinesPage.css'
 
-const clock = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(new Date())
 
 function stopTime(seconds) {
@@ -26,7 +26,7 @@ function useTransportData(load, id, date = '', interval = 0) {
         const data = await load(signal, id, date)
         if (!controller.signal.aborted) setResult({ id, date, data })
       } catch (error) {
-        if (!controller.signal.aborted) setResult({ id, date, error: error.message || 'Falha ao carregar os dados.' })
+        if (!controller.signal.aborted) setResult({ id, date, error: error.message || 'LOAD_ERROR' })
       }
       if (interval && !controller.signal.aborted) timer = setTimeout(refresh, interval)
     }
@@ -46,19 +46,21 @@ function Select({ label, value, onChange, children, disabled }) {
   </label>
 }
 
-function fleetMessage(gps) {
-  if (gps.loading) return 'A consultar as posições…'
-  if (gps.error) return gps.error
+function fleetMessage(gps, t) {
+  if (gps.loading) return t('lines.gps.loading')
+  if (gps.error) return gps.error === 'LOAD_ERROR' ? t('lines.loadError') : gps.error
   const fleet = gps.data
-  if (fleet?.status === 'STALE') return 'Posições desatualizadas. A aguardar uma nova recolha.'
-  if (fleet?.status !== 'AVAILABLE') return 'Posições indisponíveis para esta linha.'
+  if (fleet?.status === 'STALE') return t('lines.gps.stale')
+  if (fleet?.status !== 'AVAILABLE') return t('lines.gps.unavailable')
   const [date, time] = fleet.simulatedAt.split('T')
   const count = fleet.vehicles.length
-  const label = count === 0 ? 'Sem veículos em circulação na área coberta' : `Veículos em circulação: ${count}`
-  return `${label} · Simulação de ${date.split('-').reverse().join('/')} às ${time.slice(0, 5)}`
+  const label = count === 0 ? t('lines.gps.none') : t('lines.gps.count', { n: count })
+  return `${label} · ${t('lines.gps.simulation', { date: date.split('-').reverse().join('/'), time: time.slice(0, 5) })}`
 }
 
 export default function LinesPage() {
+  const { t, locale } = useI18n()
+  const clock = new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' })
   const [agency, setAgency] = useState('')
   const [lineId, setLineId] = useState('')
   const [patternId, setPatternId] = useState('')
@@ -78,43 +80,44 @@ export default function LinesPage() {
   const gps = useTransportData(loadVehicles, line?.gtfsId || '', '', 5000)
   const stops = times.data?.length ? times.data : pattern?.stops.map((stop) => ({ stop }))
   const errors = [catalogue, patterns, trips, times].map((item) => item.error).filter(Boolean)
+    .map((e) => (e === 'LOAD_ERROR' ? t('lines.loadError') : e))
 
   return <div className="main-content lines-page">
-    <h1>Linhas e horários</h1>
+    <h1>{t('lines.title')}</h1>
     <div className="line-filters">
-      <Select label="Operador" value={agency} onChange={setAgency} disabled={!agencies.length}>
-        <option value="">{catalogue.loading ? 'A carregar operadores…' : 'Seleciona um operador'}</option>
+      <Select label={t('lines.operator')} value={agency} onChange={setAgency} disabled={!agencies.length}>
+        <option value="">{catalogue.loading ? t('lines.loadingOperators') : t('lines.chooseOperator')}</option>
         {agencies.map((a) => <option key={a.gtfsId} value={a.gtfsId}>{a.name}</option>)}
       </Select>
-      <Select label="Linha" value={line?.gtfsId || ''} onChange={setLineId} disabled={!line}>
-        {!line && <option value="">Seleciona primeiro o operador</option>}
+      <Select label={t('lines.line')} value={line?.gtfsId || ''} onChange={setLineId} disabled={!line}>
+        {!line && <option value="">{t('lines.chooseOperatorFirst')}</option>}
         {lines.map((l) => <option key={l.gtfsId} value={l.gtfsId}>{lineName(l)}</option>)}
       </Select>
-      <Select label="Sentido" value={pattern?.code || ''} onChange={setPatternId} disabled={!pattern}>
-        {!pattern && <option value="">{patterns.loading ? 'A carregar…' : 'Sem percurso selecionado'}</option>}
+      <Select label={t('lines.direction')} value={pattern?.code || ''} onChange={setPatternId} disabled={!pattern}>
+        {!pattern && <option value="">{patterns.loading ? t('lines.loading') : t('lines.noPattern')}</option>}
         {patterns.data?.map((p, index) => <option value={p.code} key={p.code}>
           {index + 1} · {p.stops[0]?.name} → {p.headsign || p.stops.at(-1)?.name || p.name}
         </option>)}
       </Select>
-      <label className="line-field"><span>Data do serviço</span>
+      <label className="line-field"><span>{t('lines.date')}</span>
         <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
       </label>
     </div>
     {errors.map((error, i) => <p role="alert" key={i}>{error}</p>)}
-    {catalogue.data?.length === 0 && <p>Sem linhas disponíveis no catálogo.</p>}
-    {patterns.data?.length === 0 && <p>Sem percursos disponíveis para esta linha.</p>}
+    {catalogue.data?.length === 0 && <p>{t('lines.noLines')}</p>}
+    {patterns.data?.length === 0 && <p>{t('lines.noPatterns')}</p>}
     {line && <div className="line-details">
-      <section className="line-panel"><h2>Paragens e horários</h2>
-        <Select label="Partida programada" value={trip?.id || ''} onChange={setTripId} disabled={!trip}>
-          {!trip && <option value="">{trips.loading ? 'A consultar horários…' : 'Sem partida selecionada'}</option>}
-          {trips.data?.map((t) => <option key={t.id} value={t.id}>
-            {t.departure ? clock.format(new Date(t.departure)) : t.id}
+      <section className="line-panel"><h2>{t('lines.stopsTitle')}</h2>
+        <Select label={t('lines.departure')} value={trip?.id || ''} onChange={setTripId} disabled={!trip}>
+          {!trip && <option value="">{trips.loading ? t('lines.loadingTimes') : t('lines.noDeparture')}</option>}
+          {trips.data?.map((tr) => <option key={tr.id} value={tr.id}>
+            {tr.departure ? clock.format(new Date(tr.departure)) : tr.id}
           </option>)}
         </Select>
-        {trips.data?.length === 0 && <p>Sem circulações neste sentido para a data escolhida.</p>}
-        {times.loading && <p role="status">A carregar horários por paragem…</p>}
-        {times.data?.length === 0 && <p>Horários por paragem indisponíveis.</p>}
-        {stops?.length > 0 && <table><thead><tr><th>Paragem</th><th>Hora</th></tr></thead>
+        {trips.data?.length === 0 && <p>{t('lines.noTrips')}</p>}
+        {times.loading && <p role="status">{t('lines.loadingStopTimes')}</p>}
+        {times.data?.length === 0 && <p>{t('lines.noStopTimes')}</p>}
+        {stops?.length > 0 && <table><thead><tr><th>{t('lines.stop')}</th><th>{t('lines.time')}</th></tr></thead>
           <tbody>{stops.map(({ stop, scheduledArrival, scheduledDeparture }, index) => <tr key={index}>
             <th scope="row"><small>{index + 1}</small> {stop.name}</th>
             <td>{stopTime(index === stops.length - 1
@@ -123,8 +126,8 @@ export default function LinesPage() {
           </tr>)}</tbody>
         </table>}
       </section>
-      <section className="line-panel"><h2>Trajeto e veículos da linha</h2>
-        <p role="status">{fleetMessage(gps)}</p>
+      <section className="line-panel"><h2>{t('lines.mapTitle')}</h2>
+        <p role="status">{fleetMessage(gps, t)}</p>
         <TransitLineMap pattern={pattern} vehicles={gps.data?.vehicles} />
       </section>
     </div>}

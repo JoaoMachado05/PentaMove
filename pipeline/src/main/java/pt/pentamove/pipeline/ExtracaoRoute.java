@@ -41,6 +41,7 @@ public class ExtracaoRoute extends PipelineRoute {
 
     private void open(Exchange exchange) {
         var raw = remember(exchange);
+        logStep(raw, "a extrair o ZIP em lotes de " + Extractor.BATCH_SIZE + " registos");
         Iterator<com.fasterxml.jackson.databind.node.ObjectNode> batches = new Extractor(raw);
         exchange.getIn().setBody(batches);
         keyByFeed(exchange, raw.path("feedId").asText());

@@ -66,7 +66,28 @@ Depois de publicar, o motor de rotas só usa o feed novo quando o grafo for reco
 Resultados: http://localhost:8080/api/gtfs/feeds e http://localhost:8080/api/gtfs/rejections.
 Feeds de exemplo para a demonstração: ver `samples/LEIA-ME.md`.
 
-## Recolha de GPS (simulador do motor de rotas)
+## Réplicas, partições e rastreio (M3, ponto 6)
+
+- **Partições:** ao arrancar, o pipeline cria os tópicos com `KAFKA_PARTITIONS` partições (3 por omissão) e aumenta
+  os que já existiam com menos (`KafkaTopics`). A chave das mensagens é o `feedId`: os lotes de um feed ficam todos
+  na mesma partição, por ordem, e feeds diferentes repartem-se pelas partições.
+- **Réplicas:** cada rota tem o seu `groupId`. Uma segunda instância com
+  `PIPELINE_ROUTES=validacao-gtfs,normalizacao-gtfs` junta-se aos mesmos grupos e o Kafka divide as partições entre
+  as réplicas. No Windows (PowerShell), noutro terminal:
+
+      $env:PIPELINE_ROUTES="validacao-gtfs,normalizacao-gtfs"; $env:INSTANCE_ID="replica-2"; $env:GPS_SIMULATION_MODE="off"; .\mvnw.cmd compile exec:java
+
+  Em Docker: serviço `pipeline-filtros` (2 réplicas; `--scale pipeline-filtros=3` para mais).
+- **Rastreio:** a Importação dá a cada feed um `traceId` (o `messageId` da mensagem raw), copiado para todos os lotes,
+  o FEED_END e os erros. Cada rota escreve uma linha por mensagem com a instância e o traceId:
+
+      [replica-2] validacao-gtfs trace=3f6b2c1e feed=AVE-2026-12-09 lote 12 stop_times.txt: 500 linhas, 0 inválidas
+
+  Para seguir um feed: procurar `trace=3f6b2c1e` nos logs de todas as instâncias.
+- **Recombinação:** a Publicação lê de `PUBLICACAO_INPUT` (por omissão `map.gtfs.normalized`). Para inserir um filter
+  antes dela, o filter novo lê `map.gtfs.normalized`, escreve noutro tópico e muda-se só esta variável.
+
+ (simulador do motor de rotas)
 
 A rota `recolha-gps` (`RecolhaGpsRoute`) vai buscar de X em X tempo as posições ao simulador de GPS do
 `Motor_Rotas_OTP2` (`GET /api/vehicles?at=...`), valida cada veículo e publica no Kafka:

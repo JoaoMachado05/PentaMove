@@ -373,6 +373,78 @@ async function quoteFare(leg) {
   }
 }
 
+const DEPARTURES_QUERY = `
+  query Departures(
+    $origin: PlanLabeledLocationInput!,
+    $destination: PlanLabeledLocationInput!,
+    $dateTime: PlanDateTimeInput,
+    $modes: PlanModesInput,
+    $first: Int,
+    $searchWindow: Duration
+  ) {
+    planConnection(origin: $origin, destination: $destination, dateTime: $dateTime, modes: $modes,
+                   first: $first, searchWindow: $searchWindow) {
+      edges { node { start legs { mode start { scheduledTime } } } }
+    }
+  }
+`
+
+/**
+ * Horas de partida que existem mesmo nesse dia, entre a origem e o destino (só as horas, sem preços:
+ * é rápido). Se o dia for hoje, começa agora. Devolve ['06:09', '06:25', ...] por ordem.
+ * O motor já esconde as partidas que não servem (sair mais cedo para chegar à mesma hora).
+ */
+export async function listDepartures({ origin, destination, date, signal }) {
+  const [from, to] = await Promise.all([geocodeLocation(origin), geocodeLocation(destination)])
+  const now = new Date()
+  const isToday = date === new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(now)
+  const start = isToday
+    ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit' }).format(now)
+    : '00:00'
+  const startMinutes = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5))
+
+  // O motor devolve no máximo umas dezenas de opções por pedido: com o dia inteiro de uma vez, cortava as
+  // partidas da manhã. Por isso pergunta-se em blocos de 6 horas (em paralelo) e juntam-se as horas.
+  const blocks = []
+  for (let begin = startMinutes; begin < 24 * 60; begin = Math.floor(begin / 360) * 360 + 360) {
+    const end = Math.min(24 * 60, Math.floor(begin / 360) * 360 + 360)
+    blocks.push({ time: `${String(Math.floor(begin / 60)).padStart(2, '0')}:${String(begin % 60).padStart(2, '0')}`, minutes: end - begin })
+  }
+
+  const modes = {
+    direct: [],
+    transitOnly: true,
+    transit: { access: ['WALK'], egress: ['WALK'], transfer: ['WALK'], transit: [{ mode: 'BUS' }, { mode: 'RAIL' }] },
+  }
+  const results = await Promise.all(blocks.map(async (block) => {
+    const response = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      signal,
+      body: JSON.stringify({
+        query: DEPARTURES_QUERY,
+        variables: {
+          origin: { location: { coordinate: { latitude: from.lat, longitude: from.lon } } },
+          destination: { location: { coordinate: { latitude: to.lat, longitude: to.lon } } },
+          dateTime: { earliestDeparture: formatLocalDateTime(date, block.time) },
+          modes,
+          first: 50,
+          searchWindow: `PT${Math.max(30, block.minutes)}M`,
+        },
+      }),
+    })
+    const payload = await response.json()
+    if (!response.ok || payload.errors?.length) {
+      throw new Error(payload.errors?.map((e) => e.message).join(' | ') || `Erro HTTP ${response.status}`)
+    }
+    return (payload.data?.planConnection?.edges || [])
+      .map(({ node }) => formatTime(node.legs?.[0]?.start?.scheduledTime || node.start))
+  }))
+
+  const times = results.flat().filter((time) => time !== '--:--' && time >= start)
+  return [...new Set(times)].sort()
+}
+
 /**
  * Procura os percursos que partem entre `time` e `time + windowMinutes` (ex.: manhã das 6h às 12h).
  * Devolve-os por ordem de partida. O motor já esconde as opções que partem mais cedo para chegar

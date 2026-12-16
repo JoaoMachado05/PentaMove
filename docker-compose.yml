@@ -99,6 +99,8 @@ services:
         condition: service_started   # o backend cria as tabelas gtfs_feeds e gtfs_rejections (V7)
     environment:
       KAFKA_BROKERS: kafka:29092
+      KAFKA_PARTITIONS: ${KAFKA_PARTITIONS:-3}
+      INSTANCE_ID: pipeline-principal
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pentamove}
       DB_USER: ${POSTGRES_USER:-pentamove}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
@@ -113,16 +115,36 @@ services:
       GPS_SIMULATION_SPEED: ${GPS_SIMULATION_SPEED:-10}
       # Cenário 1: emails dos bilhetes e das compras anuladas (rotas Camel). Valores no .env.
       TICKETS_EMAIL_ENABLED: ${TICKETS_EMAIL_ENABLED:-false}
+      TICKETS_DEMO_EMAIL: ${TICKETS_DEMO_EMAIL:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      TICKETS_DEMO_EMAIL: ${TICKETS_DEMO_EMAIL:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./pipeline/data:/data
+
+  # Réplicas dos filters sem estado (Validação e Normalização), no mesmo grupo de consumidores de cada rota:
+  # o Kafka reparte as partições dos tópicos entre o pipeline principal e estas réplicas (M3, ponto 6.3).
+  # Mais réplicas: docker compose --profile app up -d --scale pipeline-filtros=3
+  pipeline-filtros:
+    build: ./pipeline
+    profiles: ["app"]
+    deploy:
+      replicas: 2
+    depends_on:
+      pipeline:
+        condition: service_started
+    environment:
+      KAFKA_BROKERS: kafka:29092
+      KAFKA_PARTITIONS: ${KAFKA_PARTITIONS:-3}
+      PIPELINE_ROUTES: validacao-gtfs,normalizacao-gtfs
+      GPS_SIMULATION_MODE: "off"
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pentamove}
+      DB_USER: ${POSTGRES_USER:-pentamove}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
 
 volumes:
   postgres-data:

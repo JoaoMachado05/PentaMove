@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { apiKey, importLibrary, mapId } from '../services/googleMaps'
+import { useI18n } from '../i18n/I18nProvider'
 
 export default function TransitLineMap({ pattern, vehicles }) {
+  const { t } = useI18n()
   const container = useRef(null)
   const [view, setView] = useState(null)
-  const [error, setError] = useState(apiKey ? '' : 'Configura a chave do Google Maps no frontend para ver o trajeto.')
+  const [error, setError] = useState(apiKey ? '' : t('lines.map.noKey'))
 
   useEffect(() => {
     if (!apiKey) return
@@ -18,7 +20,7 @@ export default function TransitLineMap({ pattern, vehicles }) {
       })
       setView({ map, Polyline, AdvancedMarkerElement, LatLngBounds, encoding })
     }
-    init().catch(() => { if (active) setError('Não foi possível carregar o Google Maps.') })
+    init().catch(() => { if (active) setError(t('map.loadError')) })
     return () => { active = false }
   }, [])
 
@@ -64,14 +66,14 @@ export default function TransitLineMap({ pattern, vehicles }) {
 
   return <>
     {error && <p role="status">{error}</p>}
-    <div hidden={Boolean(error)} ref={container} className="line-map" aria-label="Trajeto, paragens e veículos da linha" />
-    {pattern && !pattern.patternGeometry?.points && <p>Geometria indisponível para esta variante.</p>}
+    <div hidden={Boolean(error)} ref={container} className="line-map" aria-label={t('lines.mapTitle')} />
+    {pattern && !pattern.patternGeometry?.points && <p>{t('lines.map.noGeometry')}</p>}
     {vehicles?.length > 0 && <ul className="line-vehicles">{vehicles.map((v) => (
       <li key={v.vehicleId}>
         <button type="button" disabled={!view} onClick={() => {
           view.map.panTo({ lat: v.lat, lng: v.lon })
           view.map.setZoom(16)
-        }}>{v.headsign || v.vehicleId} · Localizar</button>
+        }}>{v.headsign || v.vehicleId} · {t('lines.map.locate')}</button>
         <span>{v.lat.toFixed(5)}, {v.lon.toFixed(5)}</span>
       </li>
     ))}</ul>}
