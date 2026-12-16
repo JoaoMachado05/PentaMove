@@ -14,7 +14,10 @@ import pt.pentamove.backend.payment.PaymentDtos.TicketResponse;
 
 import java.util.List;
 
-/** Camada de apresentação: só recebe o pedido HTTP e chama o serviço. Os endpoints não mudaram. */
+/**
+ * Camada de apresentação: só recebe o pedido HTTP e chama o serviço.
+ * A emissão dos bilhetes já não é pedida pelo frontend: acontece por Kafka depois da confirmação.
+ */
 @RestController
 @RequestMapping("/api/payments")
 public class PaymentController {
@@ -31,18 +34,20 @@ public class PaymentController {
         return paymentService.createPayment(request);
     }
 
+    /** Simula o gateway de pagamento a confirmar (webhook). */
     @PostMapping("/{paymentId}/confirm")
     public PaymentResponse confirmPayment(@PathVariable String paymentId) {
         return paymentService.confirmPayment(paymentId);
     }
 
-    @PostMapping("/{paymentId}/tickets")
-    public List<TicketResponse> issueTickets(@PathVariable String paymentId) {
-        return paymentService.issueTickets(paymentId);
-    }
-
     @GetMapping("/{paymentId}")
     public PaymentResponse getPayment(@PathVariable String paymentId) {
         return paymentService.getPayment(paymentId);
+    }
+
+    /** Bilhetes do pagamento: lista vazia enquanto a emissão assíncrona não terminar. */
+    @GetMapping("/{paymentId}/tickets")
+    public List<TicketResponse> getTickets(@PathVariable String paymentId) {
+        return paymentService.getTickets(paymentId);
     }
 }

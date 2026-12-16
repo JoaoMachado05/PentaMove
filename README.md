@@ -124,6 +124,55 @@ chmod +x mvnw
 
 
 
+## Correr tudo em containers
+
+Em vez de correr o backend com `mvnw`, pode-se levantar tudo no Docker (PostgreSQL, Kafka, Kafka UI,
+backend e pipeline Camel), na raiz do repositório:
+
+```powershell
+docker compose --profile app --profile tools up -d --build
+```
+
+- `--build` volta a compilar o backend e o pipeline com o código atual. **Sem ele, os containers continuam com a
+  versão antiga** depois de um `git pull`. Os dados (base de dados e Kafka) ficam guardados.
+- Não correr ao mesmo tempo o backend com `mvnw`: os dois usam a porta 8080.
+- O frontend corre fora do Docker: `cd frontend`, `npm install` (só da primeira vez) e `npm run dev`
+  → http://localhost:5173.
+- A pesquisa de viagens precisa do motor de rotas, que tem o seu próprio compose (ver `Motor_Rotas_OTP2/README.md`).
+
+## Cenário 1 – compra de uma viagem (demonstração)
+
+A Ana compra uma viagem Braga → Viana do Castelo com um troço TUB e um troço CP, num só pagamento.
+O pedido e a confirmação do pagamento são HTTP (respondem logo); a emissão dos bilhetes, a compensação e as
+notificações são assíncronas, por mensagens Kafka:
+
+```
+POST /confirm ─▶ pentamove.pagamentos.confirmados ─▶ geração de títulos (pede o título a cada operador, 3 tentativas)
+                    ├─ ok    ─▶ pentamove.bilhetes.emitidos ─▶ Camel: email com os QR codes
+                    └─ falha ─▶ pentamove.emissao.falhada   ─▶ compensação: reserva anulada e valor devolvido
+                                                               ─▶ pentamove.compras.anuladas ─▶ Camel: email a avisar
+```
+
+Para demonstrar:
+
+1. No frontend: pesquisar a viagem, reservar, pagar com MB WAY e carregar em "Simular confirmação do pagamento".
+   Os bilhetes aparecem sozinhos ao fim de alguns segundos (e em "Os meus bilhetes").
+2. No Kafka UI (http://localhost:8085 → Topics): as mensagens em `pentamove.pagamentos.confirmados` e
+   `pentamove.bilhetes.emitidos`.
+3. Falha de um operador (exceção do passo 7): pôr a CP a "não responder" e fazer outra compra com a CP.
+   A compra é anulada, o valor devolvido e aparecem mensagens em `pentamove.emissao.falhada` e `pentamove.compras.anuladas`.
+
+   ```powershell
+   Invoke-RestMethod -Method Post   http://localhost:8080/api/demo/operators/CP/failure   # CP em falha
+   Invoke-RestMethod -Method Delete http://localhost:8080/api/demo/operators/CP/failure   # CP volta ao normal
+   ```
+
+O que é simulado (sistemas externos, como previsto no M2): o gateway de pagamento, os sistemas de bilhética dos
+operadores e a devolução do dinheiro. O Kafka, a base de dados e o envio de emails são reais.
+
+- Endpoints e formato das mensagens: `docs/API.md`.
+- Emails (variáveis `TICKETS_EMAIL_ENABLED`, `SMTP_*`, `TICKETS_DEMO_EMAIL`): `pipeline/README.md`.
+
 \## Desenvolvimento
 
 
@@ -148,10 +197,11 @@ As rotas estão em `frontend/src/App.jsx`. Todas as páginas usam o mesmo layout
 
 | Endereço | Página | Estado |
 |---|---|---|
-| `/` | `HomePage.jsx` – pesquisa de viagens | por fazer |
+| `/` | `HomePage.jsx` – pesquisa de viagens | feito |
+| `/linhas` | `LinesPage.jsx` – linhas e veículos no mapa | feito |
 | `/pagamento` | `CheckoutPage.jsx` – pagamento | feito |
-| `/bilhetes` | `TicketsPage.jsx` – bilhetes e viagens | por fazer |
-| `/perfil` | `ProfilePage.jsx` – conta e perfil | por fazer |
+| `/bilhetes` | `TicketsPage.jsx` – bilhetes e viagens | feito |
+| (popup no Header) | `ProfilePage.jsx` – conta e perfil | feito |
 
 
 

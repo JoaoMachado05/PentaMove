@@ -1,11 +1,13 @@
 # Pipeline Camel do PentaMove
 
 Serviço à parte do backend (o "Worker Pool" do diagrama de deployment do M2), em **Pipes and Filters**:
-os *filters* são rotas Apache Camel e os *pipes* são tópicos Apache Kafka. Tem duas partes:
+os *filters* são rotas Apache Camel e os *pipes* são tópicos Apache Kafka. Tem três partes:
 
 1. **Ingestão GTFS** (Figura 12 do M2): recebe os feeds dos operadores, valida-os, corrige-os e entrega-os
    ao motor de rotas (OTP2 do `Motor_Rotas_OTP2`).
 2. **Recolha de GPS**: lê as posições do simulador de GPS e publica-as no Kafka.
+3. **Envio de emails** (Cenário 1): avisa o passageiro por email quando os bilhetes são emitidos
+   ou quando a compra é anulada.
 
 ## Ingestão GTFS
 
@@ -87,6 +89,47 @@ no log (padrão *Message Filter*): não são erros, só não interessam ao Pent�
 Cada mensagem de `map.gps.positions` tem: `vehicleId`, `operator`, `operatorName`, `vehicleType` (bus/train),
 `line`, `routeKey`, `tripId`, `headsign`, `lat`, `lon`, `bearing`, `speedKmh`, `simulatedAt`, `collectedAt`,
 `simulation: true` e `schemaVersion`. As posições são estimadas a partir dos horários GTFS: **não são GPS real**.
+
+## Envio de emails (Cenário 1)
+
+As notificações ao passageiro (passo 9 do Cenário 1, UC 4.8) são enviadas por email, em vez das notificações
+push previstas no M2. O mecanismo é o mesmo: o backend só publica um evento no Kafka (através da tabela outbox)
+e o email é enviado aqui, de forma assíncrona. Assim, um servidor de email lento ou em baixo nunca atrasa
+o pagamento nem a emissão dos bilhetes (RNF_A1).
+
+| Rota | Lê de | O que envia |
+|---|---|---|
+| `envio-email-bilhetes` | `pentamove.bilhetes.emitidos` | Email com os bilhetes; o QR code de cada um vai em anexo (PNG) |
+| `envio-email-compra-anulada` | `pentamove.compras.anuladas` | Email a avisar que a emissão falhou, a compra foi anulada e o valor devolvido |
+
+Os dois tópicos são escritos pelo backend (ver `docs/API.md`, secção "Pagamentos e bilhetes"). Os consumidores
+usam grupos fixos (`pentamove-envio-email`, `pentamove-envio-email-anulacoes`) com `autoOffsetReset=latest`:
+na primeira vez que o pipeline arranca não reenvia emails de compras antigas; depois disso, o Kafka guarda a
+posição e os eventos publicados com o pipeline parado são enviados quando ele voltar.
+
+O envio está **desligado por omissão**. Para o ligar:
+
+| Variável | Para que serve | Exemplo |
+|---|---|---|
+| `TICKETS_EMAIL_ENABLED` | `true` liga as duas rotas de email | `false` |
+| `SMTP_HOST` / `SMTP_PORT` | servidor de email (STARTTLS) | `smtp.gmail.com` / `587` |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | conta que envia | no Gmail, uma **palavra-passe de aplicação** (Conta Google → Segurança), não a palavra-passe normal |
+| `SMTP_FROM` | remetente | a mesma conta |
+| `TICKETS_DEMO_EMAIL` | destinatário de todos os emails (demonstração: os passageiros não têm email real) | o vosso email |
+
+Com o docker-compose, estas variáveis vêm do ficheiro `.env` da raiz (ver `.env.example`). Nunca pôr valores
+reais no `.env.example` nem no Git. Se `TICKETS_EMAIL_ENABLED=true` e faltar alguma variável, o pipeline não arranca
+e diz qual falta.
+
+No PC (PowerShell), só com o envio de emails:
+
+    $env:GTFS_PIPELINE="off"; $env:GPS_SIMULATION_MODE="off"; $env:TICKETS_EMAIL_ENABLED="true"
+    $env:SMTP_HOST="smtp.gmail.com"; $env:SMTP_USERNAME="..."; $env:SMTP_PASSWORD="..."
+    $env:SMTP_FROM="..."; $env:TICKETS_DEMO_EMAIL="..."
+    .\mvnw.cmd compile exec:java
+
+Arrancar o pipeline **antes** de fazer a compra. No log aparece `Evento de bilhetes recebido do Kafka.` e depois
+`Email de bilhetes enviado com sucesso.`
 
 ## Correr no PC
 

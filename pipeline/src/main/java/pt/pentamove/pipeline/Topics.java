@@ -11,6 +11,8 @@ public final class Topics {
     public static final String REJECTED = "map.gtfs.rejected";
     /** Bilhetes emitidos pelo backend para envio de email através do Camel. */
     public static final String BILHETES_EMITIDOS = "pentamove.bilhetes.emitidos";
+    /** Compras anuladas pelo backend quando a emissão falha (UC 4.2 FA4): email a avisar do reembolso. */
+    public static final String COMPRAS_ANULADAS = "pentamove.compras.anuladas";
 
     /** Recolha de GPS (simulador): posições válidas e posições com dados avariados. */
     public static final String GPS_POSITIONS = "map.gps.positions";

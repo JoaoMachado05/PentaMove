@@ -79,6 +79,9 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-pentamove}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # Cenário 1: operador simulado em falha desde o arranque (ex.: CP) e tempo limite de cada pedido
+      DEMO_FAILING_OPERATORS: ${DEMO_FAILING_OPERATORS:-}
+      OPERATOR_TIMEOUT_MS: ${OPERATOR_TIMEOUT_MS:-2000}
 
   # Pipeline Camel (Pipes and Filters), ver pipeline/README.md:
   #  - ingestão GTFS: feeds em pipeline/data/inbox -> validados e normalizados -> pipeline/data/otp (para o OTP2)
@@ -108,6 +111,14 @@ services:
       GPS_SIMULATION_INTERVAL_MS: ${GPS_SIMULATION_INTERVAL_MS:-5000}
       GPS_SIMULATION_START: ${GPS_SIMULATION_START:-}
       GPS_SIMULATION_SPEED: ${GPS_SIMULATION_SPEED:-10}
+      # Cenário 1: emails dos bilhetes e das compras anuladas (rotas Camel). Valores no .env.
+      TICKETS_EMAIL_ENABLED: ${TICKETS_EMAIL_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      TICKETS_DEMO_EMAIL: ${TICKETS_DEMO_EMAIL:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

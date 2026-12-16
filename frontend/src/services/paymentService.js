@@ -52,9 +52,10 @@ export function getPayment(paymentId) {
   )
 }
 
-export function issueTickets(paymentId) {
+// Os bilhetes são emitidos pelo backend depois da confirmação (por Kafka).
+// Enquanto a emissão não terminar, a lista vem vazia.
+export function getPaymentTickets(paymentId) {
   return requestApi(
     `${API_URL}/payments/${encodeURIComponent(paymentId)}/tickets`,
-    { method: 'POST' },
   )
 }

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   createPayment,
   confirmPayment,
-  issueTickets,
+  getPayment,
+  getPaymentTickets,
 } from '../services/paymentService'
 import StatusMessage from './StatusMessage'
 import '../styles/PaymentForm.css'
@@ -31,6 +32,10 @@ const DEFAULT_TRIP = {
     },
   ],
 }
+
+// Depois da confirmação, a emissão é assíncrona: pergunta-se ao backend de segundo a segundo.
+const POLL_INTERVAL_MS = 1000
+const POLL_TIMEOUT_MS = 60000
 
 const formatPrice = (value) =>
   Number(value).toLocaleString('pt-PT', {
@@ -61,6 +66,64 @@ function PaymentForm({ trip }) {
   const [paymentAmount, setPaymentAmount] = useState(totalPrice)
   const [confirmed, setConfirmed] = useState(false)
   const [tickets, setTickets] = useState(null)
+  const [operatorShares, setOperatorShares] = useState([])
+  const [failed, setFailed] = useState(false)
+
+  // Espera pelos bilhetes emitidos pelo backend (pagamentoConfirmado -> geração de títulos, por Kafka).
+  // Se a emissão falhar, o backend anula a compra e o pagamento passa a PAGAMENTO_REEMBOLSADO.
+  useEffect(() => {
+    if (!paymentId || !confirmed || tickets || failed) return undefined
+
+    let active = true
+    let timer = null
+    const startedAt = Date.now()
+
+    async function poll() {
+      try {
+        const [issued, payment] = await Promise.all([
+          getPaymentTickets(paymentId),
+          getPayment(paymentId),
+        ])
+        if (!active) return
+
+        if (Array.isArray(issued) && issued.length > 0) {
+          setTickets(issued)
+          setStatus({
+            type: 'success',
+            message: `${issued.length} bilhete(s) emitido(s) pelos operadores.`,
+          })
+          return
+        }
+
+        if (payment?.status === 'PAGAMENTO_REEMBOLSADO') {
+          setFailed(true)
+          setStatus({
+            type: 'error',
+            message: `Não foi possível emitir os bilhetes${payment.failureReason ? ` (${payment.failureReason})` : ''}. A compra foi anulada e ${formatPrice(payment.amount)} foram devolvidos (simulação).`,
+          })
+          return
+        }
+      } catch {
+        // Erro de rede: tenta de novo na próxima volta.
+      }
+
+      if (!active) return
+      if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+        setStatus({
+          type: 'info',
+          message: 'A emissão está a demorar. Os bilhetes vão aparecer em "Os meus bilhetes" assim que forem emitidos.',
+        })
+        return
+      }
+      timer = setTimeout(poll, POLL_INTERVAL_MS)
+    }
+
+    timer = setTimeout(poll, POLL_INTERVAL_MS)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [paymentId, confirmed, tickets, failed])
 
   async function handlePayment(event) {
     event.preventDefault()
@@ -157,49 +220,16 @@ function PaymentForm({ trip }) {
       }
 
       setConfirmed(true)
+      setOperatorShares(Array.isArray(data.operatorShares) ? data.operatorShares : [])
 
       setStatus({
-        type: 'success',
-        message: 'Pagamento confirmado. Já podes emitir os bilhetes.',
+        type: 'info',
+        message: 'Pagamento confirmado. A pedir os bilhetes aos operadores...',
       })
     } catch (error) {
       setStatus({
         type: 'error',
         message: error.message || 'Não foi possível confirmar o pagamento.',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  async function handleIssueTickets() {
-    if (!paymentId || !confirmed || loading || tickets) return
-
-    setLoading(true)
-    setStatus({
-      type: 'info',
-      message: 'A emitir os bilhetes...',
-    })
-
-    try {
-      const data = await issueTickets(paymentId)
-
-      if (!Array.isArray(data) || data.length !== paidSegments.length) {
-        throw new Error(
-          `Esperavam-se ${paidSegments.length} bilhetes, mas o servidor devolveu ${Array.isArray(data) ? data.length : 0}.`,
-        )
-      }
-
-      setTickets(data)
-
-      setStatus({
-        type: 'success',
-        message: `${data.length} bilhete(s) emitido(s) com sucesso na simulação.`,
-      })
-    } catch (error) {
-      setStatus({
-        type: 'error',
-        message: error.message || 'Falha na emissão dos bilhetes.',
       })
     } finally {
       setLoading(false)
@@ -263,6 +293,8 @@ function PaymentForm({ trip }) {
                   setPaymentAmount(totalPrice)
                   setConfirmed(false)
                   setTickets(null)
+                  setOperatorShares([])
+                  setFailed(false)
                 }}
                 maxLength={11}
                 disabled={loading || Boolean(paymentId)}
@@ -295,17 +327,6 @@ function PaymentForm({ trip }) {
             </button>
           )}
 
-          {confirmed && (
-            <button
-              className="pay-button"
-              type="button"
-              onClick={handleIssueTickets}
-              disabled={loading}
-            >
-              {loading ? 'A emitir bilhetes...' : 'Emitir bilhetes'}
-            </button>
-          )}
-
           <div id="payment-status" aria-live="polite">
             <StatusMessage
               message={status?.message}
@@ -315,8 +336,13 @@ function PaymentForm({ trip }) {
 
           {confirmed && (
             <div className="payment-confirmed">
-              <strong>Pagamento confirmado</strong>
+              <strong>{failed ? 'Compra anulada · valor devolvido' : 'Pagamento confirmado'}</strong>
               <span>Referência: {paymentId}</span>
+              {operatorShares.map((share) => (
+                <span key={share.operator}>
+                  {share.operatorName || share.operator}: {formatPrice(share.amount)}
+                </span>
+              ))}
             </div>
           )}
 
