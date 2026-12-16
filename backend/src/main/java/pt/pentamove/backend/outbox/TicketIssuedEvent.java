@@ -13,7 +13,7 @@ public record TicketIssuedEvent(
         String issuedAt,
         List<TicketResponse> tickets
 ) {
-    public static final String TOPIC = "pentamove.bilhetes.emitidos";
+    public static final String TOPIC = EventTopics.BILHETES_EMITIDOS;
 
     public TicketIssuedEvent(
             String paymentId,

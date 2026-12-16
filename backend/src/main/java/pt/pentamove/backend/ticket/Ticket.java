@@ -53,6 +53,10 @@ public class Ticket {
     @Column(name = "qr_code", nullable = false)
     private String qrCode;
 
+    /** Identificador do título no sistema do operador (UC 4.4: "o operador devolve o identificador do título"). */
+    @Column(name = "operator_ref")
+    private String operatorRef;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TicketStatus status;
@@ -74,8 +78,9 @@ public class Ticket {
     protected Ticket() {
     }
 
-    public Ticket(Payment payment, ReservationSegment segment) {
+    public Ticket(Payment payment, ReservationSegment segment, String operatorRef) {
         this.id = UUID.randomUUID().toString();
+        this.operatorRef = operatorRef;
         this.payment = payment;
         this.segment = segment;
         this.operator = segment.getOperator();
@@ -128,6 +133,7 @@ public class Ticket {
     public BigDecimal getAmount() { return amount; }
     public String getCurrency() { return currency; }
     public String getQrCode() { return qrCode; }
+    public String getOperatorRef() { return operatorRef; }
     public TicketStatus getStatus() { return status; }
     public Instant getIssuedAt() { return issuedAt; }
     public Instant getUsedAt() { return usedAt; }

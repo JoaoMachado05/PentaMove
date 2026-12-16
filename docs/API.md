@@ -60,9 +60,28 @@ Resposta (GET e POST):
 | Método | Caminho | Descrição |
 |---|---|---|
 | POST | `/payments` | Cria o pedido de pagamento → `PEDIDO_RECEBIDO` (HTTP 202) |
-| POST | `/payments/{paymentId}/confirm` | Confirma → `PAGAMENTO_CONFIRMADO`; a reserva passa a `PAGA` |
-| POST | `/payments/{paymentId}/tickets` | Emite um título por troço (repetir o pedido devolve os mesmos) |
-| GET | `/payments/{paymentId}` | Estado do pagamento |
+| POST | `/payments/{paymentId}/confirm` | Simula o gateway a confirmar → `PAGAMENTO_CONFIRMADO`; a reserva passa a `PAGA` e é publicada a mensagem `pentamove.pagamentos.confirmados` |
+| GET | `/payments/{paymentId}/tickets` | Bilhetes do pagamento: lista vazia enquanto a emissão assíncrona não terminar |
+| GET | `/payments/{paymentId}` | Estado do pagamento, com a parte de cada operador (`operatorShares`) |
+
+A emissão dos bilhetes já não é pedida pelo frontend: depois da confirmação acontece por Kafka.
+
+```
+POST /confirm ─▶ pentamove.pagamentos.confirmados ─▶ geração de títulos (pede o título a cada operador, 3 tentativas)
+                    ├─ ok    ─▶ pentamove.bilhetes.emitidos ─▶ Camel: email com os QR codes
+                    └─ falha ─▶ pentamove.emissao.falhada   ─▶ compensação: reserva CANCELADA, pagamento PAGAMENTO_REEMBOLSADO
+                                                               ─▶ pentamove.compras.anuladas ─▶ Camel: email a avisar
+```
+
+Os operadores são simulados. Para demonstrar a falha (exceção do passo 7 do Cenário 1):
+
+| Método | Caminho | Descrição |
+|---|---|---|
+| POST | `/demo/operators/{code}/failure` | O operador passa a "não responder" (ex.: `CP`) |
+| DELETE | `/demo/operators/{code}/failure` | O operador volta a funcionar |
+| GET | `/demo/operators/failures` | Operadores em falha: `{"failing": ["CP"]}` |
+
+Estados do pagamento: `PEDIDO_RECEBIDO` → `PAGAMENTO_CONFIRMADO` → (se a emissão falhar) `PAGAMENTO_REEMBOLSADO`.
 
 Pedido `POST /payments`:
 

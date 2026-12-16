@@ -1,9 +1,12 @@
 package pt.pentamove.backend.payment;
 
+import pt.pentamove.backend.reservation.ReservationSegment;
 import pt.pentamove.backend.ticket.Ticket;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Pedidos e respostas da API de pagamentos (mesmo formato que o frontend já usa). */
 public final class PaymentDtos {
@@ -22,6 +25,9 @@ public final class PaymentDtos {
             List<Object> segments
     ) {}
 
+    /** Parte do pagamento que cabe a cada operador (Cenário 1, passo 5: TUB 1,75 €; CP 3,10 €). */
+    public record OperatorShare(String operator, String operatorName, BigDecimal amount) {}
+
     public record PaymentResponse(
             String paymentId,
             String status,
@@ -29,7 +35,10 @@ public final class PaymentDtos {
             BigDecimal amount,
             String currency,
             String receivedAt,
-            String confirmedAt
+            String confirmedAt,
+            List<OperatorShare> operatorShares,
+            String refundedAt,
+            String failureReason
     ) {
         static PaymentResponse from(Payment payment) {
             return new PaymentResponse(
@@ -39,8 +48,22 @@ public final class PaymentDtos {
                     payment.getAmount(),
                     payment.getCurrency(),
                     payment.getReceivedAt().toString(),
-                    payment.getConfirmedAt() == null ? null : payment.getConfirmedAt().toString()
+                    payment.getConfirmedAt() == null ? null : payment.getConfirmedAt().toString(),
+                    sharesByOperator(payment.getReservation().getSegments()),
+                    payment.getRefundedAt() == null ? null : payment.getRefundedAt().toString(),
+                    payment.getFailureReason()
             );
+        }
+
+        private static List<OperatorShare> sharesByOperator(List<ReservationSegment> segments) {
+            Map<String, OperatorShare> shares = new LinkedHashMap<>();
+            for (ReservationSegment segment : segments) {
+                String code = segment.getOperator().getCode();
+                OperatorShare current = shares.get(code);
+                BigDecimal amount = current == null ? segment.getPrice() : current.amount().add(segment.getPrice());
+                shares.put(code, new OperatorShare(code, segment.getOperator().getName(), amount));
+            }
+            return List.copyOf(shares.values());
         }
     }
 
@@ -67,4 +90,7 @@ public final class PaymentDtos {
             );
         }
     }
+
+    /** Um troço que ainda precisa de título (usado pela geração de títulos, fora de uma transação). */
+    public record SegmentToIssue(Long segmentId, int seq, String operatorCode, String origin, String destination) {}
 }

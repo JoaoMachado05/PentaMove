@@ -47,17 +47,60 @@ public class TicketEmailRoute extends RouteBuilder {
                 + "&mail.smtp.starttls.enable=true"
                 + "&mail.smtp.starttls.required=true";
 
+        // Grupo fixo e "latest": na primeira vez não se reenviam emails de compras antigas;
+        // depois o Kafka guarda a posição do grupo e não se perde nenhum evento enquanto o pipeline está parado.
         from("kafka:" + Topics.BILHETES_EMITIDOS
                 + "?brokers=" + config.kafkaBrokers()
-                + "&groupId=pentamove-ticket-email-replay"
-                + "&autoOffsetReset=earliest")
+                + "&groupId=pentamove-envio-email"
+                + "&autoOffsetReset=latest")
             .routeId("envio-email-bilhetes")
                 .log("Evento de bilhetes recebido do Kafka.")
                 .process(this::prepareEmail)
                 .log("Email preparado; a tentar enviar por SMTP.")
                 .to(smtpUri)
                 .log("Email de bilhetes enviado com sucesso.");
-                }
+
+        // Exceção do passo 7 do Cenário 1: a emissão falhou, a compra foi anulada e o valor devolvido.
+        from("kafka:" + Topics.COMPRAS_ANULADAS
+                + "?brokers=" + config.kafkaBrokers()
+                + "&groupId=pentamove-envio-email-anulacoes"
+                + "&autoOffsetReset=latest")
+            .routeId("envio-email-compra-anulada")
+                .log("Compra anulada recebida do Kafka.")
+                .process(this::prepareCancellationEmail)
+                .to(smtpUri)
+                .log("Email de compra anulada enviado com sucesso.");
+    }
+
+    private void prepareCancellationEmail(Exchange exchange) throws Exception {
+        String recipient = requiredEnv("TICKETS_DEMO_EMAIL");
+        JsonNode event = objectMapper.readTree(exchange.getMessage().getBody(String.class));
+
+        String html = """
+                <html>
+                <body style="font-family:Arial,sans-serif;color:#1f2937">
+                  <h2>A tua compra PentaMove foi anulada</h2>
+                  <p>Não foi possível emitir os bilhetes da viagem <b>%s → %s</b>.</p>
+                  <p><b>Motivo:</b> %s</p>
+                  <p>A reserva foi anulada e o valor de <b>%s %s</b> foi devolvido.</p>
+                  <p>Podes pesquisar outra ligação na aplicação.</p>
+                  <p>Equipa PentaMove</p>
+                </body>
+                </html>
+                """.formatted(
+                escapeHtml(text(event, "origin")),
+                escapeHtml(text(event, "destination")),
+                escapeHtml(text(event, "reason")),
+                escapeHtml(text(event, "refundedAmount")),
+                escapeHtml(text(event, "currency")));
+
+        exchange.getMessage().setHeader("to", recipient);
+        exchange.getMessage().setHeader("subject", "PentaMove — Compra anulada e valor devolvido");
+        exchange.getMessage().setHeader(Exchange.CONTENT_TYPE, "text/html; charset=UTF-8");
+        exchange.getMessage().setBody(html);
+
+        LOG.info("Preparado email de compra anulada (reserva {}).", text(event, "reservationId"));
+    }
 
     private void prepareEmail(Exchange exchange) throws Exception {
         String recipient = requiredEnv("TICKETS_DEMO_EMAIL");
